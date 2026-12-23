@@ -1,0 +1,13 @@
+provider,service,requests,blocked,hold_pct
+Hill,Equipment,830,271,32.65
+Bay,Imaging,828,268,32.37
+Lake,Therapy,827,267,32.29
+Lake,Imaging,864,277,32.06
+Hill,Imaging,837,268,32.02
+North,Equipment,795,254,31.95
+Lake,Equipment,821,262,31.91
+Bay,Therapy,854,263,30.8
+North,Therapy,802,246,30.67
+Bay,Equipment,829,251,30.28
+North,Imaging,868,252,29.03
+Hill,Therapy,845,243,28.76

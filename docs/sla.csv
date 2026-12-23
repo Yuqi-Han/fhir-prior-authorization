@@ -1,0 +1,9 @@
+owner,tickets,closed,backlog,overdue,reopened,mean_hours,median_hours,on_time_pct
+Directory,803,470,333,332,9,23.37,16.0,26.81
+Enrollment,1517,1162,355,351,44,24.88,17.0,22.29
+Intake,518,379,139,135,20,25.36,17.0,36.41
+Interface,1320,568,752,752,51,24.91,17.0,14.26
+Operations,2007,834,1173,637,26,31.94,33.0,14.15
+Privacy,924,277,647,647,21,27.81,19.0,3.97
+Provider,2215,1657,558,541,63,24.29,16.0,61.5
+Registration,414,282,132,132,16,25.93,18.0,3.55

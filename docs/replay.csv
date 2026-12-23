@@ -1,0 +1,4 @@
+rev,attempts,cleared,new_holds,temporary_clearances
+1,10000,0,0,0
+2,10000,1904,0,1067
+3,10000,934,1280,0

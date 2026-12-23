@@ -1,0 +1,91 @@
+rev,rule,issue,dimension,checks,findings,deferred,skipped
+1,R01,Duplicate local key,Uniqueness,10000,119,0,247
+1,R02,Invalid authorization use,Validity,10000,130,0,366
+1,R03,Patient not resolved,Integrity,10000,398,0,366
+1,R04,Coverage not resolved,Integrity,10000,138,0,366
+1,R05,Beneficiary mismatch,Consistency,10000,385,536,361
+1,R06,Inactive coverage,Validity,10000,137,138,366
+1,R07,Outside coverage period,Consistency,10000,127,544,366
+1,R08,Missing evidence link,Completeness,10000,832,0,355
+1,R09,Document subject mismatch,Privacy,10000,123,1211,355
+1,R10,Provider not resolved,Integrity,10000,454,0,358
+1,R11,Coverage status missing,Completeness,10000,406,138,359
+1,R12,Missing coverage window,Completeness,10000,143,138,366
+1,R13,Invalid interval or date,Validity,10000,135,138,366
+1,R14,Empty document,Completeness,10000,485,832,345
+1,R15,Missing service date,Completeness,10000,128,0,366
+1,R16,Duplicate line number,Uniqueness,10000,126,0,366
+1,R17,Unknown service,Validity,10000,122,0,366
+1,R18,Requester not resolved,Integrity,10000,127,0,366
+1,R19,Order subject mismatch,Privacy,10000,141,398,366
+1,R20,Condition subject mismatch,Privacy,10000,134,398,366
+1,R21,Incomplete questionnaire,Completeness,10000,441,0,359
+1,R22,Wrong questionnaire version,Consistency,10000,125,0,366
+1,R23,Response link mismatch,Integrity,10000,138,0,366
+1,R24,Invalid request status,Validity,10000,120,0,366
+1,R25,Late delivery,Timeliness,10000,153,0,0
+1,R26,Missing delivery,Timeliness,10000,0,0,0
+1,R27,Duplicate delivery,Uniqueness,10000,118,0,0
+1,R28,Malformed collection,Validity,10000,129,0,237
+1,R29,Outdated evidence,Timeliness,10000,129,832,355
+1,R30,Source mapping drift,Consistency,10000,259,0,366
+2,R01,Duplicate local key,Uniqueness,10000,40,0,981
+2,R02,Invalid authorization use,Validity,10000,50,0,1021
+2,R03,Patient not resolved,Integrity,10000,163,0,1021
+2,R04,Coverage not resolved,Integrity,10000,62,0,1021
+2,R05,Beneficiary mismatch,Consistency,10000,93,225,1019
+2,R06,Inactive coverage,Validity,10000,65,62,1021
+2,R07,Outside coverage period,Consistency,10000,41,228,1021
+2,R08,Missing evidence link,Completeness,10000,285,0,1018
+2,R09,Document subject mismatch,Privacy,10000,59,446,1018
+2,R10,Provider not resolved,Integrity,10000,111,0,1020
+2,R11,Coverage status missing,Completeness,10000,125,62,1017
+2,R12,Missing coverage window,Completeness,10000,61,62,1021
+2,R13,Invalid interval or date,Validity,10000,56,62,1021
+2,R14,Empty document,Completeness,10000,146,285,1015
+2,R15,Missing service date,Completeness,10000,49,0,1021
+2,R16,Duplicate line number,Uniqueness,10000,36,0,1021
+2,R17,Unknown service,Validity,10000,44,0,1021
+2,R18,Requester not resolved,Integrity,10000,55,0,1021
+2,R19,Order subject mismatch,Privacy,10000,53,163,1021
+2,R20,Condition subject mismatch,Privacy,10000,62,163,1021
+2,R21,Incomplete questionnaire,Completeness,10000,124,0,1021
+2,R22,Wrong questionnaire version,Consistency,10000,55,0,1021
+2,R23,Response link mismatch,Integrity,10000,59,0,1021
+2,R24,Invalid request status,Validity,10000,50,0,1021
+2,R25,Late delivery,Timeliness,10000,65,0,0
+2,R26,Missing delivery,Timeliness,10000,892,0,0
+2,R27,Duplicate delivery,Uniqueness,10000,50,0,0
+2,R28,Malformed collection,Validity,10000,39,0,982
+2,R29,Outdated evidence,Timeliness,10000,60,285,1018
+2,R30,Source mapping drift,Consistency,10000,100,0,1021
+3,R01,Duplicate local key,Uniqueness,10000,18,0,1176
+3,R02,Invalid authorization use,Validity,10000,15,0,1194
+3,R03,Patient not resolved,Integrity,10000,63,0,1194
+3,R04,Coverage not resolved,Integrity,10000,17,0,1194
+3,R05,Beneficiary mismatch,Consistency,10000,26,80,1194
+3,R06,Inactive coverage,Validity,10000,26,17,1194
+3,R07,Outside coverage period,Consistency,10000,18,96,1194
+3,R08,Missing evidence link,Completeness,10000,114,0,1193
+3,R09,Document subject mismatch,Privacy,10000,535,177,1193
+3,R10,Provider not resolved,Integrity,10000,240,0,1194
+3,R11,Coverage status missing,Completeness,10000,23,17,1194
+3,R12,Missing coverage window,Completeness,10000,26,17,1194
+3,R13,Invalid interval or date,Validity,10000,28,17,1194
+3,R14,Empty document,Completeness,10000,40,114,1193
+3,R15,Missing service date,Completeness,10000,25,0,1194
+3,R16,Duplicate line number,Uniqueness,10000,17,0,1194
+3,R17,Unknown service,Validity,10000,14,0,1194
+3,R18,Requester not resolved,Integrity,10000,18,0,1194
+3,R19,Order subject mismatch,Privacy,10000,21,63,1194
+3,R20,Condition subject mismatch,Privacy,10000,22,63,1194
+3,R21,Incomplete questionnaire,Completeness,10000,31,0,1194
+3,R22,Wrong questionnaire version,Consistency,10000,13,0,1194
+3,R23,Response link mismatch,Integrity,10000,16,0,1194
+3,R24,Invalid request status,Validity,10000,20,0,1194
+3,R25,Late delivery,Timeliness,10000,557,0,0
+3,R26,Missing delivery,Timeliness,10000,616,0,0
+3,R27,Duplicate delivery,Uniqueness,10000,540,0,0
+3,R28,Malformed collection,Validity,10000,20,0,1174
+3,R29,Outdated evidence,Timeliness,10000,20,114,1193
+3,R30,Source mapping drift,Consistency,10000,38,0,1194

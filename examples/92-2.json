@@ -1,0 +1,247 @@
+{
+  "resourceType": "Bundle",
+  "id": "PA-0092",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://example.invalid/fhir/Patient/PA-0092",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "PA-0092",
+        "active": true
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/Practitioner/PA-0092",
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "PA-0092",
+        "active": true
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/Organization/North",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "North",
+        "name": "North"
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/Organization/HMO",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "HMO",
+        "name": "HMO"
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/Coverage/PA-0092",
+      "resource": {
+        "resourceType": "Coverage",
+        "id": "PA-0092",
+        "status": "active",
+        "beneficiary": {
+          "reference": "Patient/PA-0092"
+        },
+        "payor": [
+          {
+            "reference": "Organization/HMO"
+          }
+        ],
+        "period": {
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        }
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/ServiceRequest/PA-0092",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "PA-0092",
+        "status": "active",
+        "intent": "order",
+        "subject": {
+          "reference": "Patient/PA-0092"
+        },
+        "requester": {
+          "reference": "Practitioner/PA-0092"
+        },
+        "code": {
+          "text": "Therapy"
+        }
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/Condition/PA-0092",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "PA-0092",
+        "subject": {
+          "reference": "Patient/PA-0092"
+        },
+        "code": {
+          "text": "Synthetic indication"
+        }
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/Questionnaire/PA-0092",
+      "resource": {
+        "resourceType": "Questionnaire",
+        "id": "PA-0092",
+        "status": "active",
+        "url": "https://example.invalid/fhir/form/Therapy",
+        "item": [
+          {
+            "linkId": "ready",
+            "type": "boolean",
+            "text": "Evidence checklist complete?"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/QuestionnaireResponse/PA-0092",
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "id": "PA-0092",
+        "status": "completed",
+        "subject": {
+          "reference": "Patient/PA-0092"
+        },
+        "questionnaire": "https://example.invalid/fhir/form/Therapy",
+        "item": [
+          {
+            "linkId": "ready",
+            "answer": [
+              {
+                "valueBoolean": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/DocumentReference/PA-0092",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "PA-0092",
+        "status": "current",
+        "subject": {
+          "reference": "Patient/PA-0092"
+        },
+        "date": "2026-02-18T00:00:00Z",
+        "content": [
+          {
+            "attachment": {
+              "url": "https://example.invalid/fhir/mock/PA-0092"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/Claim/PA-0092",
+      "resource": {
+        "resourceType": "Claim",
+        "id": "PA-0092",
+        "status": "active",
+        "use": "preauthorization",
+        "type": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/claim-type",
+              "code": "professional"
+            }
+          ]
+        },
+        "patient": {
+          "reference": "Patient/PA-0092"
+        },
+        "created": "2026-02-18",
+        "provider": {
+          "reference": "Organization/North"
+        },
+        "priority": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/processpriority",
+              "code": "normal"
+            }
+          ]
+        },
+        "insurance": [
+          {
+            "sequence": 1,
+            "focal": true,
+            "coverage": {
+              "reference": "Coverage/PA-0092"
+            }
+          }
+        ],
+        "referral": {
+          "reference": "ServiceRequest/PA-0092"
+        },
+        "diagnosis": [
+          {
+            "sequence": 1,
+            "diagnosisReference": {
+              "reference": "Condition/PA-0092"
+            }
+          }
+        ],
+        "supportingInfo": [
+          {
+            "sequence": 1,
+            "category": {
+              "text": "Evidence"
+            },
+            "valueReference": {
+              "reference": "DocumentReference/PA-0092"
+            }
+          }
+        ],
+        "item": [
+          {
+            "sequence": 1,
+            "productOrService": {
+              "text": "Therapy"
+            },
+            "servicedDate": "2026-02-18"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://example.invalid/fhir/ClaimResponse/PA-0092",
+      "resource": {
+        "resourceType": "ClaimResponse",
+        "id": "PA-0092",
+        "status": "active",
+        "type": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/claim-type",
+              "code": "professional"
+            }
+          ]
+        },
+        "use": "preauthorization",
+        "patient": {
+          "reference": "Patient/PA-0092"
+        },
+        "created": "2026-02-18",
+        "insurer": {
+          "reference": "Organization/HMO"
+        },
+        "request": {
+          "reference": "Claim/PA-0092"
+        },
+        "outcome": "queued"
+      }
+    }
+  ]
+}

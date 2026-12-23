@@ -4,492 +4,932 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Prior authorization | Intake review</title>
+  <title>Intake review | FHIR prior authorization</title>
   <style>
     * {
       box-sizing: border-box;
     }
     body {
       margin: 0;
-      background: #f3f6f6;
-      color: #152f40;
+      background: #f3f6f8;
+      color: #142f44;
       font:
-        15px/1.5 system-ui,
+        14px/1.5 system-ui,
         sans-serif;
     }
+    :root {
+      --teal: #05746b;
+      --dark: #102e43;
+      --grey: #546b7c;
+      --line: #d8e1e6;
+      --orange: #b55227;
+    }
     header {
-      background: #103447;
+      background: var(--dark);
       color: white;
-      padding: 21px 5%;
+      padding: 17px 5%;
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 12px;
     }
-    header b,
-    .tag {
-      letter-spacing: 1.7px;
-      font-size: 12px;
-      text-transform: uppercase;
-    }
-    .tag {
-      color: #19766e;
+    header b {
+      font-size: 17px;
     }
     header span {
-      color: #9de1d3;
+      color: #acded7;
+    }
+    header em {
+      color: #97eadb;
+      margin-right: 9px;
+      font-style: normal;
     }
     main {
-      width: 90%;
-      max-width: 1240px;
-      margin: 32px auto;
+      width: 91%;
+      max-width: 1320px;
+      margin: auto;
+      padding: 18px 0 40px;
     }
-    h1 {
-      font-size: clamp(27px, 4vw, 42px);
-      line-height: 1.2;
-      margin: 7px 0;
-      letter-spacing: -1.3px;
-    }
-    h2 {
-      font-size: 19px;
-      margin: 0 0 6px;
-    }
-    p {
-      margin: 5px 0 14px;
-      color: #496273;
-    }
-    .row,
-    .bar {
+    nav {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
       flex-wrap: wrap;
-    }
-    .grid,
-    .metrics {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin: 18px 0;
-    }
-    .metrics {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    article {
-      background: white;
-      border: 1px solid #dbe4e6;
-      border-radius: 13px;
-      padding: 22px;
-      min-width: 0;
-    }
-    strong {
-      display: block;
-      font-size: 34px;
-      letter-spacing: -1px;
-    }
-    small {
-      color: #506b79;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--line);
     }
     button,
     select,
     input,
     a {
       font: inherit;
-      border: 1px solid #c7d7dd;
-      border-radius: 7px;
-      padding: 8px 11px;
-      color: #164458;
       background: white;
-      text-decoration: none;
+      color: var(--dark);
+      border: 1px solid #cad7df;
+      border-radius: 6px;
+      padding: 7px 12px;
       cursor: pointer;
+      text-decoration: none;
       max-width: 100%;
     }
     button:hover,
-    a:hover,
-    button[aria-pressed="true"] {
-      background: #e5f6f0;
-      border-color: #148573;
+    a:hover {
+      background: #e1f5ee;
+    }
+    nav button {
+      border: none;
+      border-radius: 0;
+      padding: 12px;
+      background: transparent;
+      font-weight: 600;
+      color: var(--grey);
+      border-bottom: 3px solid transparent;
+    }
+    nav .on {
+      color: var(--teal);
+      border-color: var(--teal);
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      letter-spacing: -1.3px;
+      font-size: clamp(26px, 3vw, 37px);
+    }
+    h2 {
+      font-size: 18px;
+      letter-spacing: -0.35px;
+      margin-bottom: 7px;
+    }
+    p,
+    small {
+      color: var(--grey);
+    }
+    small {
+      font-size: 12px;
+    }
+    label {
+      color: #435e70;
+      font-size: 12px;
+      font-weight: 600;
+      flex: 1;
+      min-width: 110px;
+    }
+    select,
+    input {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      font-size: 13px;
+      font-weight: 400;
+      padding: 7px;
+    }
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      justify-content: space-between;
+    }
+    #filters {
+      align-items: end;
+      margin: 18px 0;
+    }
+    article {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+      padding: 19px;
+      min-width: 0;
+    }
+    .grid,
+    #stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin: 16px 0;
+    }
+    #stats {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    strong {
+      font-size: 31px;
+      letter-spacing: -1px;
+      display: block;
+      font-weight: 650;
+    }
+    #stats article:first-child {
+      background: var(--dark);
+      color: white;
+    }
+    #stats article:first-child small {
+      color: #bbdce1;
     }
     .track {
-      background: #e9eff0;
-      border-radius: 5px;
+      height: 11px;
+      background: #ecf1f4;
+      border-radius: 4px;
       overflow: hidden;
-      height: 16px;
-      margin: 7px 0 18px;
-      display: flex;
+      margin: 6px 0 15px;
     }
-    i {
-      display: block;
-      background: #178477;
+    .track i {
       height: 100%;
+      display: block;
+      background: var(--teal);
+      border-radius: 4px;
     }
-    .amber {
-      background: #d68135;
+    .line {
+      margin-top: 12px;
     }
-    .issue {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1.6fr 1fr 30px;
-      align-items: center;
-      text-align: left;
-      gap: 10px;
-      padding: 5px 7px;
-      border-color: transparent;
-      font-size: 14px;
+    .chip {
+      display: inline-block;
+      color: #086357;
+      background: #def5eb;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
     }
-    .issue i {
-      height: 9px;
-      border-radius: 2px;
+    .warn {
+      background: #ffede0;
+      color: #91411b;
     }
-    .issue b {
-      text-align: right;
+    .note {
+      background: #e6f3f1;
+      padding: 14px;
+      border-left: 3px solid var(--teal);
+      margin-top: 15px;
+      color: #204c50;
+      border-radius: 3px;
+    }
+    .scroll {
+      overflow: auto;
+      margin: 12px 0;
+      max-height: 435px;
     }
     table {
       border-collapse: collapse;
       width: 100%;
+      font-size: 13px;
       text-align: left;
-      font-size: 14px;
     }
     td,
     th {
-      padding: 10px;
-      border-bottom: 1px solid #e4eaeb;
+      padding: 10px 9px;
+      border-bottom: 1px solid #e4eaee;
     }
     th {
-      color: #506b79;
+      position: sticky;
+      top: 0;
+      background: #eff4f6;
+      color: #40576a;
       font-size: 12px;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
     }
     td button {
-      font-size: 13px;
-      padding: 4px 9px;
+      color: var(--teal);
+      padding: 4px 8px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    tbody tr:hover {
+      background: #f6fafa;
     }
     dialog {
-      max-width: min(94%, 550px);
-      border: none;
+      width: min(670px, 95%);
       border-radius: 14px;
+      border: 0;
       color: inherit;
       padding: 26px;
     }
     dialog::backdrop {
-      background: #12354888;
+      background: #09283ea6;
     }
-    @media (max-width: 780px) {
+    footer {
+      margin: 22px 0;
+      font-size: 13px;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--teal);
+      font-weight: 600;
+    }
+    #downloads {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    @media (max-width: 880px) {
       .grid {
         grid-template-columns: 1fr;
       }
-      .metrics {
+      #stats {
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
       }
       article {
         padding: 14px;
       }
-      header {
-        font-size: 12px;
+      nav button {
+        padding: 6px;
       }
-      main {
-        margin: 20px auto;
+      header span {
+        font-size: 11px;
       }
-      .issue {
-        grid-template-columns: 2fr 1fr 22px;
+      #filters label {
+        min-width: 28%;
+      }
+      strong {
+        font-size: 25px;
       }
     }
   </style>
   <header>
-    <b>Health data &nbsp; / &nbsp; Interoperability</b
-    ><span>● &nbsp;Synthetic data only</span>
+    <b><em>▥</em> Prior authorization</b
+    ><span>FHIR R4 &nbsp; / &nbsp; Synthetic study &nbsp; / &nbsp; V2.0</span>
   </header>
   <main>
+    <nav id="nav"></nav>
     <div class="row">
       <div>
-        <div class="tag">FHIR R4 &nbsp; / &nbsp; Intake quality</div>
-        <h1>Prior authorization review</h1>
-        <p>
-          Compare original submissions with a simulated second delivery.
-          Readiness covers data checks only.
-        </p>
+        <h1 id="title"></h1>
+        <p id="intro"></p>
       </div>
-      <label
-        >Service &nbsp;<select id="service">
-          <option>All services</option>
-          <option>Imaging</option>
-          <option>Therapy</option>
-          <option>Equipment</option>
-        </select></label
-      >
+      <a href="audit.xlsx" download>↓ Audit workbook</a>
     </div>
-    <div class="metrics" id="metrics"></div>
-    <div class="grid">
-      <article>
-        <h2>Ready for review</h2>
-        <p>Share passing all ten checks</p>
-        <div id="chart"></div>
-        <hr style="border: 1px solid #edf1f2" />
-        <p id="story"></p>
-        <small
-          >Each request counts once. A cleared flag does not indicate
-          authorization or payment.</small
-        >
-      </article>
-      <article>
-        <h2>Unresolved findings</h2>
-        <p>Select a rule to filter the queue. Findings can overlap.</p>
-        <div id="issues"></div>
-      </article>
-    </div>
+    <div id="filters" class="row"></div>
+    <div id="stats"></div>
+    <div id="view"></div>
     <article>
       <div class="row">
         <h2>Request history</h2>
         <div class="row">
           <input
             id="search"
-            aria-label="Search request"
-            placeholder="Search PA-0020"
-            size="16"
-          /><select id="status" aria-label="Outcome">
-            <option>Open</option>
-            <option>Cleared</option>
-            <option>Stable</option>
-            <option>All outcomes</option></select
-          ><button id="reset">Reset</button>
+            placeholder="Find PA-0092"
+            aria-label="Find request"
+            style="width: 145px"
+          /><button id="export">Export selection</button>
         </div>
       </div>
       <p id="summary" aria-live="polite"></p>
-      <div style="overflow: auto">
-        <table>
-          <thead>
-            <tr>
-              <th>Request</th>
-              <th>Service</th>
-              <th>First pass</th>
-              <th>Replay</th>
-              <th>Outcome</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <div class="row" style="margin-top: 14px">
-        <button id="prev">Previous</button><small id="page"></small
+      <div class="scroll" id="table"></div>
+      <div class="row">
+        <button id="prev">Previous</button><span id="page"></span
         ><button id="next">Next</button>
       </div>
     </article>
-    <div class="row" style="margin: 24px 0">
-      <small
-        >Independent simulation · No clinical decisions · Full dataset
-        exports</small
+    <footer>
+      <span>Read-only simulation. Readiness covers intake quality only.</span
+      ><a href="https://github.com/Yuqi-Han/fhir-prior-authorization"
+        >Source &amp; methods ↗</a
       >
-      <div class="row">
-        <a id="cases">Requests CSV</a><a id="rules">Rule catalog CSV</a>
-      </div>
-    </div>
+    </footer>
+    <details open>
+      <summary>Download full reports · All services</summary>
+      <div id="downloads"></div>
+    </details>
   </main>
   <dialog id="detail">
     <form method="dialog"><button style="float: right">Close</button></form>
     <div id="audit"></div>
   </dialog>
   <script>
-    const [data, rules] = __DATA__,
-      $ = (s) => document.getElementById(s);
-    let selected = "",
-      page = 0;
+    const [data, R, T] = __DATA__,
+      $ = (id) => document.getElementById(id),
+      fmt = (n) => n.toLocaleString("en-US"),
+      pct = (n, d) => (d ? ((100 * n) / d).toFixed(1) + "%" : "n/a");
+    const pages = [
+      "Overview",
+      "Workflow",
+      "Data quality",
+      "FHIR checks",
+      "Privacy",
+      "Tickets & SLA",
+      "Audit",
+    ];
+    const titles = [
+      "Submission readiness",
+      "Three delivery cycles",
+      "Quality findings",
+      "Resource integrity",
+      "Identity review",
+      "Exception handling",
+      "Reconciliation",
+    ];
+    const desc = [
+      "Follow the same requests through three simulated deliveries.",
+      "Track changes in data completeness before human review.",
+      "Investigate failed rules without counting a request twice.",
+      "Trace local validation rules to FHIR fields.",
+      "Separate mismatches from checks waiting for a reliable reference.",
+      "Review ownership and elapsed hours at each request’s 72-hour cutoff.",
+      "Compare expected records with received copies and trace held submissions.",
+    ];
+    const opts = [
+      ["Service", 2],
+      ["Plan", 4],
+      ["Provider", 3],
+      ["Outcome", 12],
+      ["Owner", "owner"],
+      ["Severity", "severity"],
+      ["Dimension", "dimension"],
+    ];
+    const codes = (s) => (s ? s.split(" ") : []),
+      unique = (a) => [...new Set(a)].sort();
+    const select = (k, arr) =>
+      "<label>" +
+      k +
+      '<select id="' +
+      k +
+      '"><option value="">All</option>' +
+      arr.map((x) => "<option>" + x + "</option>").join("") +
+      "</select></label>";
+    $("filters").innerHTML =
+      opts
+        .map(([k, j]) =>
+          select(
+            k,
+            unique(
+              typeof j === "number"
+                ? data.map((x) => x[j])
+                : Object.values(R).map((x) => x[j]),
+            ),
+          ),
+        )
+        .join("") +
+      ["From", "Through"]
+        .map(
+          (k) => "<label>" + k + '<input id="' + k + '" type="date"></label>',
+        )
+        .join("") +
+      '<button id="reset">Reset</button>';
+    const reports = [
+      "comparison",
+      "rules",
+      "executive",
+      "quality",
+      "exceptions",
+      "tickets",
+      "sla",
+      "audit",
+      "privacy",
+      "root_cause",
+      "replay",
+      "reconciliation",
+      "mapping",
+      "missing",
+      "quarantine",
+      "trends",
+      "providers",
+    ];
+    $("downloads").innerHTML = reports
+      .map(
+        (n) =>
+          '<a download href="' + n + '.csv">' + n.replace("_", " ") + " ↓</a>",
+      )
+      .join("");
+    let active = 0,
+      offset = 0,
+      D = [],
+      list = [];
+    const count = (a, f) => a.filter(f).length,
+      group = (a, f) => {
+        let m = new Map();
+        for (let x of a) {
+          let k = f(x);
+          m.set(k, (m.get(k) || 0) + 1);
+        }
+        return [...m].sort((a, b) => b[1] - a[1]);
+      };
+    const card = (t, s) => "<article><h2>" + t + "</h2>" + s + "</article>",
+      note = (t) => '<div class="note">' + t + "</div>";
+    const grid = (a, b) => '<div class="grid">' + a + b + "</div>";
+    const table = (labels, rows) =>
+      '<div class="scroll"><table><thead><tr>' +
+      labels.map((x) => "<th>" + x + "</th>").join("") +
+      "</tr></thead><tbody>" +
+      rows
+        .map(
+          (a) => "<tr>" + a.map((x) => "<td>" + x + "</td>").join("") + "</tr>",
+        )
+        .join("") +
+      "</tbody></table></div>";
+    const bars = (a, total = 0) =>
+      a
+        .map(
+          ([name, n], idx) =>
+            '<div class="line row"><span>' +
+            name +
+            "</span><b>" +
+            fmt(n) +
+            (total ? " &nbsp; " + pct(n, total) : "") +
+            '</b></div><div class="track"><i style="width:' +
+            (100 * n) / (total || a[0][1] || 1) +
+            "%;background:" +
+            ["#087b71", "#387ba1", "#c96b36", "#73589b"][idx % 4] +
+            '"></i></div>',
+        )
+        .join("") || "<p>No findings in this cohort.</p>";
+    const rulematch = (k) =>
+      opts
+        .slice(4)
+        .every(([label, j]) => !$(label).value || R[k][j] === $(label).value);
     function draw() {
-      const d = data.filter(
-        (r) =>
-          $("service").selectedIndex === 0 || r.service === $("service").value,
+      $("nav").innerHTML = pages
+        .map(
+          (p, i) =>
+            '<button class="' +
+            (active === i ? "on" : "") +
+            '" data-p="' +
+            i +
+            '">' +
+            p +
+            "</button>",
+        )
+        .join("");
+      $("title").textContent = titles[active];
+      $("intro").textContent = desc[active];
+      const focused = opts.slice(4).some(([k]) => $(k).value);
+      D = data.filter(
+        (x) =>
+          opts
+            .slice(0, 4)
+            .every(([k, j]) => !$(k).value || $(k).value === x[j]) &&
+          (!$("From").value || x[1] >= $("From").value) &&
+          (!$("Through").value || x[1] <= $("Through").value) &&
+          (!focused || codes(x[7]).some(rulematch)),
       );
-      const n = d.length,
-        held = d.filter((r) => r.initial).length,
-        open = d.filter((r) => r.replay).length;
-      $("metrics").innerHTML = [
-        ["Requests", n, "Two deliveries"],
-        ["Initial holds", held, "Unique requests"],
-        ["Cleared", held - open, "On replay"],
-        ["Still open", open, "Requires follow-up"],
-      ]
+      const n = D.length,
+        ready = [5, 6, 7].map((j) => count(D, (x) => !x[j])),
+        ids = new Set(D.map((x) => x[0])),
+        tickets = T.filter((x) => ids.has(x[0])),
+        closed = tickets.filter((x) => x[3]),
+        open = tickets.filter((x) => !x[3]),
+        fails = D.flatMap((x) => codes(x[7])),
+        waiting = D.flatMap((x) => codes(x[8]));
+      const pick = (k) => count(fails, (v) => v === k),
+        delay = (k) => count(waiting, (v) => v === k);
+      const added = count(D, (x) => !x[6] && x[7]),
+        cleared = count(D, (x) => x[6] && !x[7]);
+      const stats =
+        active === 5
+          ? [
+              ["Tickets", tickets.length, "All three deliveries"],
+              ["Open", open.length, "At cutoff"],
+              ["Overdue", count(open, (x) => x[4]), "Open beyond target"],
+              [
+                "Within target",
+                pct(
+                  count(closed, (x) => !x[4]),
+                  closed.length,
+                ),
+                "Closed tickets only",
+              ],
+            ]
+          : [
+              ["Requests", n, "January – June 2026"],
+              ["First pass", pct(ready[0], n), fmt(ready[0]) + " ready"],
+              ["Final pass", pct(ready[2], n), fmt(ready[2]) + " ready"],
+              ["Outstanding", n - ready[2], "Includes missing deliveries"],
+            ];
+      $("stats").innerHTML = stats
         .map(
           ([a, b, c]) =>
             "<article>" +
             a +
             "<strong>" +
-            b +
+            fmt(b) +
             "</strong><small>" +
             c +
             "</small></article>",
         )
         .join("");
-      $("chart").innerHTML = [
-        ["Initial", held],
-        ["Replay", open],
-      ]
-        .map(
-          ([a, v]) =>
-            '<div class="row">' +
-            a +
-            "<b>" +
-            (n - v) +
-            " / " +
-            n +
-            " · " +
-            (100 - (100 * v) / n).toFixed(1) +
-            '%</b></div><div class="track"><i style="width:' +
-            (100 - (100 * v) / n) +
-            '%"></i><i class="amber" style="flex:1"></i></div>',
-        )
-        .join("");
-      const counts = Object.keys(rules)
-        .map((k) => [k, d.filter((r) => r.replay.includes(k)).length])
-        .sort((a, b) => b[1] - a[1]);
-      const [top, hits] = counts[0];
-      $("story").textContent =
-        "Readiness rose by " +
-        ((100 * (held - open)) / n).toFixed(1) +
-        " percentage points. " +
-        rules[top][0] +
-        " affected " +
-        hits +
-        " of " +
-        open +
-        " open requests. Start with " +
-        rules[top][1].toLowerCase() +
-        ".";
-      $("issues").innerHTML = counts
-        .map(
-          ([k, v]) =>
-            '<button class="issue" data-rule="' +
-            k +
-            '" aria-pressed="' +
-            (k === selected) +
-            '">' +
-            rules[k][0] +
-            '<i style="width:' +
-            (100 * v) / hits +
-            '%"></i><b>' +
-            v +
-            "</b></button>",
-        )
-        .join("");
-      const list = d.filter(
-        (r) =>
-          (!selected || r.replay.includes(selected)) &&
-          ($("status").selectedIndex === 3 || r.result === $("status").value) &&
-          r.id.includes($("search").value.trim().toUpperCase()),
+      const cycle = card(
+        "Ready by delivery",
+        bars(
+          ready.map((v, i) => [["Initial", "Second", "Final"][i], v]),
+          n,
+        ) +
+          note(
+            "From the second to the final delivery, " +
+              fmt(cleared) +
+              " requests cleared and " +
+              fmt(added) +
+              " moved back to hold.",
+          ),
+      );
+      const outcomes = card(
+        "Final disposition",
+        bars(
+          group(D, (x) => x[9]),
+          n,
+        ) + "<p>Counts include every expected request once.</p>",
+      );
+      const views = [
+        () =>
+          grid(cycle, outcomes) +
+          card(
+            "Where to follow up",
+            table(
+              [
+                "Service",
+                "Requests",
+                "First ready",
+                "Final ready",
+                "Still blocked",
+              ],
+              unique(D.map((x) => x[2])).map((k) => {
+                let a = D.filter((x) => x[2] === k);
+                return [
+                  k,
+                  a.length,
+                  pct(
+                    count(a, (x) => !x[5]),
+                    a.length,
+                  ),
+                  pct(
+                    count(a, (x) => !x[7]),
+                    a.length,
+                  ),
+                  count(a, (x) => x[7]),
+                ];
+              }),
+            ) +
+              "<p>Start with missing envelopes, then check duplicate delivery IDs before asking providers to resubmit.</p>",
+          ),
+        () =>
+          grid(
+            cycle,
+            card(
+              "Request paths",
+              bars(
+                group(D, (x) => x[12]),
+                n,
+              ),
+            ),
+          ) +
+          card(
+            "Workflow boundaries",
+            table(
+              ["Stage", "Local evidence", "Next action"],
+              [
+                [
+                  "Requirements",
+                  "ServiceRequest and Coverage",
+                  "Check the synthetic coverage context",
+                ],
+                [
+                  "Documentation",
+                  "QuestionnaireResponse and document links",
+                  "Resolve incomplete evidence",
+                ],
+                [
+                  "Submission",
+                  "Claim and queued ClaimResponse",
+                  "Route validated cases for human review",
+                ],
+              ],
+            ),
+          ),
+        () =>
+          grid(
+            card(
+              "Findings by dimension",
+              bars(group(fails, (k) => R[k].dimension)),
+            ),
+            card(
+              "Most frequent findings",
+              bars(group(fails, (k) => R[k].issue).slice(0, 6)),
+            ),
+          ) +
+          note(
+            fmt(fails.length) +
+              " failed checks across " +
+              fmt(n - ready[2]) +
+              " requests. One request can have several findings.",
+          ),
+        () =>
+          card(
+            "Final delivery · Local rule catalog",
+            table(
+              [
+                "ID",
+                "Rule",
+                "Evidence path",
+                "Failed",
+                "Pending",
+                "Owner",
+                "Target",
+              ],
+              Object.entries(R).map(([k, r]) => [
+                k,
+                r.issue,
+                r.path,
+                pick(k),
+                delay(k),
+                r.owner,
+                r.hours + "h",
+              ]),
+            ) +
+              "<p>Structural validation of sample bundles runs separately. The local checks do not certify profile conformance.</p>",
+          ),
+        () =>
+          grid(
+            card(
+              "Subject mismatches",
+              bars(
+                ["R09", "R19", "R20"]
+                  .map((k) => [R[k].issue, pick(k)])
+                  .sort((a, b) => b[1] - a[1]),
+              ) +
+                note(
+                  "Isolate affected records for review. A finding is not a confirmed disclosure.",
+                ),
+            ),
+            card(
+              "Deferred checks",
+              bars(
+                ["R05", "R09", "R19", "R20"]
+                  .map((k) => [R[k].issue, delay(k)])
+                  .sort((a, b) => b[1] - a[1]),
+              ) +
+                note(
+                  fmt(pick("R03")) +
+                    " unresolved patient references. Repair the reference before comparing identities.",
+                ),
+            ),
+          ),
+        () =>
+          grid(
+            card("Backlog by team", bars(group(open, (x) => R[x[1]].owner))),
+            card(
+              "Open ticket age",
+              bars(
+                [
+                  ["Under 24h", count(open, (x) => x[2] < 24)],
+                  ["24–47h", count(open, (x) => x[2] >= 24 && x[2] < 48)],
+                  ["48h or more", count(open, (x) => x[2] >= 48)],
+                ],
+                open.length,
+              ) +
+                note(
+                  "Targets of 4 to 48 hours are fictional. Pending checks keep prior tickets open.",
+                ),
+            ),
+          ) +
+          card(
+            "Resolution performance",
+            table(
+              [
+                "Team",
+                "Closed",
+                "Mean hours",
+                "Median hours",
+                "On time",
+                "Reopens",
+              ],
+              unique(tickets.map((x) => R[x[1]].owner)).map((k) => {
+                let a = closed
+                    .filter((x) => R[x[1]].owner === k)
+                    .map((x) => x[2])
+                    .sort((a, b) => a - b),
+                  l = a.length;
+                return [
+                  k,
+                  l,
+                  l ? (a.reduce((a, b) => a + b, 0) / l).toFixed(1) : "—",
+                  l
+                    ? (a[Math.floor((l - 1) / 2)] + a[Math.floor(l / 2)]) / 2
+                    : "—",
+                  pct(
+                    count(closed, (x) => R[x[1]].owner === k && !x[4]),
+                    l,
+                  ),
+                  count(tickets, (x) => R[x[1]].owner === k && x[5]),
+                ];
+              }),
+            ),
+          ),
+        () =>
+          card(
+            "Delivery controls",
+            table(
+              [
+                "Batch",
+                "Expected",
+                "Copies",
+                "Extra",
+                "Missing",
+                "Quarantined",
+                "Ready",
+                "Hold",
+              ],
+              [5, 6, 7].map((j) => {
+                let f = (k) => count(D, (x) => x[j].includes(k)),
+                  dup = f("R27"),
+                  miss = f("R26"),
+                  q = count(D, (x) => /R01|R27|R28/.test(x[j]));
+                return [
+                  "B" + (j - 4),
+                  n,
+                  n + dup - miss,
+                  dup,
+                  miss,
+                  q,
+                  ready[j - 5],
+                  n - miss - q - ready[j - 5],
+                ];
+              }),
+            ) +
+              note(
+                "Expected = received copies − extras + missing. Missing and quarantined requests cannot pass.",
+              ),
+          ) +
+          grid(
+            outcomes,
+            card(
+              "Service mapping exceptions",
+              bars(
+                [5, 6, 7].map((j) => [
+                  "Batch " + (j - 4),
+                  count(D, (x) => x[j].includes("R30")),
+                ]),
+                n,
+              ) +
+                "<p>See the mapping CSV for line counts and source versus target service labels.</p>",
+            ),
+          ),
+      ];
+      $("view").innerHTML =
+        (focused
+          ? note(
+              "Owner, severity and dimension select requests with a matching final finding. All checks and tickets for these requests remain visible.",
+            )
+          : "") +
+        (n
+          ? views[active]()
+          : card(
+              "No matching requests",
+              "Reset filters to restore all records.",
+            ));
+      offset = 0;
+      show();
+    }
+    function show() {
+      list = D.filter((x) =>
+        x[0].includes($("search").value.trim().toUpperCase()),
       );
       $("summary").textContent =
-        list.length +
-        (list.length === 1 ? " request" : " requests") +
-        (selected ? " · " + rules[selected][0] : "") +
-        " · Select a request ID for follow-up.";
-      $("rows").innerHTML = list
-        .slice(page * 8, page * 8 + 8)
-        .map(
-          (r) =>
-            '<tr><td><button data-id="' +
-            r.id +
-            '">' +
-            r.id +
-            "</button></td><td>" +
-            r.service +
-            "</td><td>" +
-            (r.initial || "Pass") +
-            "</td><td>" +
-            (r.replay || "Pass") +
-            "</td><td>" +
-            r.result +
-            "</td></tr>",
-        )
-        .join("");
-      $("prev").disabled = !page;
-      $("next").disabled = (page + 1) * 8 >= list.length;
+        fmt(list.length) +
+        " matches · Search affects only this table and its export. Select an ID to inspect the audit trail.";
+      $("table").innerHTML = table(
+        [
+          "Request",
+          "Service",
+          "Initial",
+          "Second",
+          "Final",
+          "Path",
+          "Tickets open",
+        ],
+        list
+          .slice(offset, offset + 8)
+          .map((x) => [
+            '<button data-id="' + x[0] + '">' + x[0] + "</button>",
+            x[2],
+            ...[5, 6, 7].map((j) => x[j] || "Pass"),
+            '<span class="chip ' +
+              (x[7] ? "warn" : "") +
+              '">' +
+              x[12] +
+              "</span>",
+            x[10],
+          ]),
+      );
       $("page").textContent = list.length
-        ? "Page " + (page + 1) + " of " + Math.ceil(list.length / 8)
+        ? "Page " + (offset / 8 + 1) + " of " + Math.ceil(list.length / 8)
         : "No matches";
+      $("prev").disabled = !offset;
+      $("next").disabled = offset + 8 >= list.length;
+      $("export").disabled = !list.length;
     }
-    function refresh() {
-      page = 0;
-      draw();
-    }
-    $("prev").onclick = () => {
-      page--;
-      draw();
-    };
-    $("next").onclick = () => {
-      page++;
-      draw();
-    };
-    $("issues").onclick = (e) => {
-      const k = e.target.closest("button")?.dataset.rule;
-      if (k) {
-        selected = selected === k ? "" : k;
-        $("status").selectedIndex = 0;
-        $("search").value = "";
-        refresh();
-      }
-    };
-    $("service").onchange = $("status").onchange = () => {
-      selected = "";
-      refresh();
-    };
-    $("search").oninput = refresh;
-    $("reset").onclick = () => {
-      selected = "";
-      $("search").value = "";
-      $("service").selectedIndex = $("status").selectedIndex = 0;
-      refresh();
-    };
-    $("rows").onclick = (e) => {
-      const r = data.find((r) => r.id === e.target.dataset.id);
-      if (!r) return;
+    $("table").onclick = (e) => {
+      const x = list.find((x) => x[0] === e.target.dataset.id);
+      if (!x) return;
       $("audit").innerHTML =
         "<h2>" +
-        r.id +
-        "</h2><p>" +
-        r.service +
+        x[0] +
         " · " +
-        r.result +
+        x[12] +
+        "</h2><p>" +
+        x.slice(1, 5).join(" / ") +
         "</p>" +
-        (r.initial
-          ? r.initial
-              .split(" ")
-              .map(
-                (k) =>
-                  "<b>" +
-                  k +
-                  " · " +
-                  rules[k][0] +
-                  "</b><p>" +
-                  (r.replay.includes(k)
-                    ? rules[k][1] + " — " + rules[k][2]
-                    : "Cleared on second delivery.") +
-                  "</p>",
-              )
-              .join("")
-          : "Passed both deliveries.");
+        table(
+          ["Delivery", "Actionable findings"],
+          [5, 6, 7].map((j) => [
+            j - 4,
+            codes(x[j])
+              .map((k) => k + " " + R[k].issue)
+              .join("<br>") || "Pass",
+          ]),
+        ) +
+        "<p>Final deferred checks · " +
+        (x[8] || "None") +
+        "</p>" +
+        codes(x[7])
+          .map((k) => note(R[k].owner + " · " + R[k].action))
+          .join("") +
+        table(
+          ["Ticket", "Owner", "Hours", "Status"],
+          T.filter((v) => v[0] === x[0]).map((v) => [
+            v[6],
+            R[v[1]].owner,
+            v[2],
+            v[3] ? "Closed" : v[4] ? "Escalated" : "In progress",
+          ]),
+        );
       $("detail").showModal();
     };
-    for (const [id, records, name] of [
-      ["cases", data, "comparison"],
-      [
-        "rules",
-        Object.entries(rules).map(([code, [issue, owner, action]]) => ({
-          code,
-          issue,
-          owner,
-          action,
-        })),
-        "rules",
-      ],
-    ]) {
-      const csv = [Object.keys(records[0]), ...records.map(Object.values)]
-        .map((row) =>
-          row.map((s) => '"' + s.replaceAll('"', '""') + '"').join(","),
-        )
-        .join("\r\n");
-      $(id).href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-      $(id).download = name + ".csv";
-    }
+    $("export").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            "id,day,service,provider,plan,initial,middle,replay,deferred,disposition,open_tickets,overdue,result\n" +
+              list.map((x) => x.join(",")).join("\n"),
+          ],
+          { type: "text/csv" },
+        ),
+      );
+      a.download = "selection.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    $("nav").onclick = (e) => {
+      if (e.target.dataset.p !== undefined) {
+        active = +e.target.dataset.p;
+        draw();
+      }
+    };
+    $("prev").onclick = () => {
+      offset -= 8;
+      show();
+    };
+    $("next").onclick = () => {
+      offset += 8;
+      show();
+    };
+    $("search").oninput = () => {
+      offset = 0;
+      show();
+    };
+    $("filters").onchange = draw;
+    $("reset").onclick = () => {
+      document.querySelectorAll("input,select").forEach((x) => (x.value = ""));
+      draw();
+    };
     draw();
   </script>
 </html>

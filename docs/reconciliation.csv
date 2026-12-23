@@ -1,0 +1,4 @@
+rev,expected,received,missing,duplicates,quarantined,ready,held,source_lines,target_lines,mapped_differences,envelope_gap,disposition_gap
+1,10000,10118,0,118,366,5320,4314,11532,11384,259,0,0
+2,10000,9158,892,50,129,7224,1755,11455,10386,100,0,0
+3,10000,9924,616,540,578,6878,1928,11440,10731,38,0,0

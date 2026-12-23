@@ -1,11 +1,31 @@
-code,issue,owner,action
-R01,Ambiguous resource ID,Interface team,Remove repeated entries and re-export.
-R02,Invalid request,Intake,Check active status and preauthorization use.
-R03,Patient unresolved,Registration,Reconcile the patient reference.
-R04,Coverage unresolved,Enrollment,Restore the focal coverage link.
-R05,Beneficiary mismatch,Enrollment,Verify the subscriber mapping at source.
-R06,Coverage inactive,Enrollment,Confirm coverage status with the source.
-R07,Service outside period,Enrollment,Verify coverage dates and service date.
-R08,Evidence missing,Provider office,Attach the requested document reference.
-R09,Evidence mismatch,Privacy review,Isolate the document and verify its subject.
-R10,Provider unresolved,Directory,Check the submitting organization ID.
+rule,issue,path,owner,dimension,severity,hours,action,version,steward,evidence
+R01,Duplicate local key,Bundle.entry,Interface,Uniqueness,High,8,Remove duplicate resources,2.0,Quality desk,Revision log and Bundle.entry
+R02,Invalid authorization use,Claim.use,Intake,Validity,High,8,Route to the right queue,2.0,Quality desk,Revision log and Claim.use
+R03,Patient not resolved,Claim.patient,Registration,Integrity,Critical,4,Restore the patient link first,2.0,Quality desk,Revision log and Claim.patient
+R04,Coverage not resolved,Claim.insurance,Enrollment,Integrity,High,8,Resolve the focal coverage,2.0,Quality desk,Revision log and Claim.insurance
+R05,Beneficiary mismatch,Coverage.beneficiary,Enrollment,Consistency,High,8,Verify the beneficiary,2.0,Quality desk,Revision log and Coverage.beneficiary
+R06,Inactive coverage,Coverage.status,Enrollment,Validity,High,8,Confirm active enrollment,2.0,Quality desk,Revision log and Coverage.status
+R07,Outside coverage period,Coverage.period,Enrollment,Consistency,High,8,Recheck service dates,2.0,Quality desk,Revision log and Coverage.period
+R08,Missing evidence link,Claim.supportingInfo,Provider,Completeness,Medium,24,Link the evidence record,2.0,Quality desk,Revision log and Claim.supportingInfo
+R09,Document subject mismatch,DocumentReference.subject,Privacy,Privacy,Critical,4,Isolate the document and verify identity,2.0,Quality desk,Revision log and DocumentReference.subject
+R10,Provider not resolved,Claim.provider,Directory,Integrity,High,8,Correct the provider ID,2.0,Quality desk,Revision log and Claim.provider
+R11,Coverage status missing,Coverage.status,Enrollment,Completeness,High,8,Request coverage status,2.0,Quality desk,Revision log and Coverage.status
+R12,Missing coverage window,Coverage.period,Enrollment,Completeness,Medium,24,Supply both dates,2.0,Quality desk,Revision log and Coverage.period
+R13,Invalid interval or date,Coverage.period,Enrollment,Validity,High,8,Correct the date format and order,2.0,Quality desk,Revision log and Coverage.period
+R14,Empty document,DocumentReference.content,Provider,Completeness,Medium,24,Attach an evidence location,2.0,Quality desk,Revision log and DocumentReference.content
+R15,Missing service date,Claim.item.servicedDate,Provider,Completeness,Medium,24,Add a service date,2.0,Quality desk,Revision log and Claim.item.servicedDate
+R16,Duplicate line number,Claim.item.sequence,Intake,Uniqueness,High,8,Renumber claim lines,2.0,Quality desk,Revision log and Claim.item.sequence
+R17,Unknown service,Claim.item.productOrService,Intake,Validity,Medium,24,Map the service category,2.0,Quality desk,Revision log and Claim.item.productOrService
+R18,Requester not resolved,ServiceRequest.requester,Directory,Integrity,Medium,24,Restore the practitioner link,2.0,Quality desk,Revision log and ServiceRequest.requester
+R19,Order subject mismatch,ServiceRequest.subject,Privacy,Privacy,Critical,4,Quarantine the clinical order,2.0,Quality desk,Revision log and ServiceRequest.subject
+R20,Condition subject mismatch,Condition.subject,Privacy,Privacy,Critical,4,Verify condition ownership,2.0,Quality desk,Revision log and Condition.subject
+R21,Incomplete questionnaire,QuestionnaireResponse.item,Provider,Completeness,Medium,24,Complete the evidence checklist,2.0,Quality desk,Revision log and QuestionnaireResponse.item
+R22,Wrong questionnaire version,QuestionnaireResponse.questionnaire,Provider,Consistency,Medium,24,Use the linked form version,2.0,Quality desk,Revision log and QuestionnaireResponse.questionnaire
+R23,Response link mismatch,ClaimResponse.request,Interface,Integrity,High,8,Reconcile the response key,2.0,Quality desk,Revision log and ClaimResponse.request
+R24,Invalid request status,Claim.status,Intake,Validity,Medium,24,Check request status,2.0,Quality desk,Revision log and Claim.status
+R25,Late delivery,Delivery lag,Operations,Timeliness,Low,48,Review delivery latency,2.0,Quality desk,Revision log and Delivery lag
+R26,Missing delivery,Bundle.id,Operations,Timeliness,High,8,Trace the missing batch entry,2.0,Quality desk,Revision log and Bundle.id
+R27,Duplicate delivery,Bundle.id,Interface,Uniqueness,High,8,Deduplicate the envelope,2.0,Quality desk,Revision log and Bundle.id
+R28,Malformed collection,Bundle.entry,Interface,Validity,Critical,4,Quarantine and request a new bundle,2.0,Quality desk,Revision log and Bundle.entry
+R29,Outdated evidence,DocumentReference.date,Provider,Timeliness,Medium,24,Obtain current evidence,2.0,Quality desk,Revision log and DocumentReference.date
+R30,Source mapping drift,Claim.item.productOrService,Interface,Consistency,High,8,Compare source and target lines,2.0,Quality desk,Revision log and Claim.item.productOrService

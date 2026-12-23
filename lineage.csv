@@ -1,0 +1,11 @@
+source,classification,target,control,report,owner
+Claim.patient,Direct identifier,dim_patient.patient,R03,root_cause,Registration
+Claim.item.productOrService,Clinical,fact_submission.target_service,R30,mapping,Interface
+Coverage.beneficiary,Insurance,fact_validation.result,R05,quality,Enrollment
+DocumentReference.subject,Direct identifier,fact_validation.result,R09,privacy,Privacy
+Claim.provider,Indirect identifier,dim_provider.provider,R10,providers,Directory
+ServiceRequest.subject,Clinical,fact_validation.result,R19,privacy,Privacy
+QuestionnaireResponse.item,Clinical,fact_validation.result,R21,exceptions,Provider
+Bundle.id,Operational,fact_submission.copies,R27,reconciliation,Interface
+Delivery lag,Operational,fact_submission.lag_hours,R25,tickets,Operations
+Rule catalog,Non-sensitive,dim_rule.hours,SLA,sla,Quality desk

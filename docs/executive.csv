@@ -1,0 +1,4 @@
+service,requests,first_ready,final_ready,cleared,regressions
+Equipment,3275,1734,2237,575,72
+Imaging,3397,1810,2332,598,76
+Therapy,3328,1776,2309,598,65

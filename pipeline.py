@@ -1,157 +1,157 @@
-"""Run the synthetic prior authorization intake experiment. Python 3.10+."""
+"""Regenerate the local SQLite study and static reports from fictional inputs."""
 import csv
 import json
 import sqlite3
-from collections import Counter
 from pathlib import Path
+from datetime import datetime,timedelta
+from collections import Counter
+from fixtures import context,scenario,make
+from rules import RULES,assess
 
-ROOT = Path(__file__).resolve().parent
-BASE = "https://demo.invalid/fhir/"
-SERVICES = ("Imaging", "Therapy", "Equipment")
-RULES = {
-    "R01": ("Ambiguous resource ID", "Interface team", "Remove repeated entries and re-export."),
-    "R02": ("Invalid request", "Intake", "Check active status and preauthorization use."),
-    "R03": ("Patient unresolved", "Registration", "Reconcile the patient reference."),
-    "R04": ("Coverage unresolved", "Enrollment", "Restore the focal coverage link."),
-    "R05": ("Beneficiary mismatch", "Enrollment", "Verify the subscriber mapping at source."),
-    "R06": ("Coverage inactive", "Enrollment", "Confirm coverage status with the source."),
-    "R07": ("Service outside period", "Enrollment", "Verify coverage dates and service date."),
-    "R08": ("Evidence missing", "Provider office", "Attach the requested document reference."),
-    "R09": ("Evidence mismatch", "Privacy review", "Isolate the document and verify its subject."),
-    "R10": ("Provider unresolved", "Directory", "Check the submitting organization ID."),
-}
+ROOT=Path(__file__).resolve().parent
+DOC=ROOT/'docs'
+VERSION='2.0'
+N=10000
 
 
-def ref(key):
-    return {"reference": key}
+def transition(history):
+    a,b,c=map(set,history)
+    if 'R26' in c: return 'Missing'
+    if not c: return 'Cleared' if a or b else 'Stable'
+    if a and not b: return 'Reopened'
+    if not a: return 'Regression'
+    if c-a: return 'Changed'
+    if c<a: return 'Partial'
+    return 'Unresolved'
 
 
-def coding(system, code):
-    return {"coding": [{"system": system, "code": code}]}
+def rank(k):
+    return RULES[k]['hours'], k
 
 
-def bundle(i, revision):
-    """Fixed simulation. A subset of source problems persists at second delivery."""
-    key = f"PA-{i:04d}"
-    pat = ref("Patient/" + key)
-    service = SERVICES[(i // 5 + i) % 3]
-    doc = dict(resourceType="DocumentReference", id=key, status="current", subject=pat,
-               content=[{"attachment": {"url": "https://example.invalid/" + key, "title": "Demo evidence"}}])
-    cover = dict(resourceType="Coverage", id=key, status="active", beneficiary=pat,
-                 period={"start": "2026-01-01", "end": "2026-12-31"}, payor=[ref("Organization/plan")])
-    claim = dict(resourceType="Claim", id=key, status="active", use="preauthorization",
-                 type=coding("http://terminology.hl7.org/CodeSystem/claim-type", "professional"),
-                 patient=pat, created="2026-06-01", provider=ref("Organization/clinic"),
-                 priority=coding("http://terminology.hl7.org/CodeSystem/processpriority", "normal"),
-                 insurance=[dict(sequence=1, focal=True, coverage=ref("Coverage/" + key))],
-                 supportingInfo=[dict(sequence=1, category={"text": "Demo evidence"},
-                                      valueReference=ref("DocumentReference/" + key))],
-                 item=[dict(sequence=1, servicedDate="2026-06-15", productOrService={"text": service})])
-    resources = [claim, dict(resourceType="Patient", id=key), cover, doc,
-                 dict(resourceType="Organization", id="clinic"), dict(resourceType="Organization", id="plan")]
-    if not revision or i % 4 == 0:
-        if i % 5 == 0 or (service == "Imaging" and i % 7 == 0):
-            claim.pop("supportingInfo")
-        if i % 11 == 0:
-            cover["beneficiary"] = ref("Patient/other")
-        if i % 13 == 0:
-            cover["period"]["end"] = "2026-06-14"
-        if i % 17 == 0:
-            doc["subject"] = ref("Patient/other")
-        if i % 19 == 0:
-            claim["provider"] = ref("Organization/missing")
-        if i % 23 == 0:
-            claim["patient"] = ref("Patient/missing")
-        if i % 29 == 0:
-            cover["status"] = "cancelled"
-        if i % 31 == 0:
-            claim["insurance"][0]["coverage"] = ref("Coverage/missing")
-        if i % 37 == 0:
-            resources.append(doc)
-        if i % 41 == 0:
-            claim["use"] = "claim"
-    return dict(resourceType="Bundle", type="collection", id=key, entry=[
-        {"fullUrl": BASE + r["resourceType"] + "/" + r["id"], "resource": r} for r in resources])
+def batch(db,n):
+    db.executescript((ROOT/'sql/01_schema.sql').read_text())
+    db.executemany('INSERT INTO dim_rule VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                   [(k,*v.values()) for k,v in RULES.items()])
+    for i in range(1,n+1):
+        key,service,provider,plan,day=context(i)
+        for dim,val in zip(['patient','service','provider','plan','date'],[key,service,provider,plan,day]):
+            db.execute('INSERT OR IGNORE INTO dim_'+dim+' VALUES(?)',(val,))
+        db.execute('INSERT INTO fact_authorization VALUES(?,?,?,?,?,?)',(key,key,service,provider,plan,day))
+        opened={}
+        past=set()
+        base=datetime.fromisoformat(day)
+        clock=[0, 4+i%16, 38+i%15]
+        for rev,issues in enumerate(scenario(i),1):
+            args=make(i,rev,issues)
+            b,expected,copies,lag=args
+            flags,pending=assess(*args)
+            if i in (17,20,55,92) and copies:
+                (ROOT/'examples'/f'{i}-{rev-1}.json').write_text(json.dumps(b,indent=2),encoding='utf8')
+            bad=bool(set(flags)&{'R01','R27','R28'})
+            status='Missing' if not copies else 'Quarantine' if bad else 'Hold' if flags else 'Ready'
+            lines=next(x['resource']['item'] for x in b['entry'] if x['resource']['resourceType']=='Claim') if copies else []
+            target=lines[0]['productOrService']['text'] if lines else ''
+            db.execute('INSERT INTO fact_submission VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                       (key,rev,copies,lag,len(expected),len(lines),service,target,status,' '.join(flags),' '.join(pending)))
+            results={k:'Fail' if k in flags else 'Pending' if k in pending else
+                     'Skip' if (bad or not copies) and k not in ('R25','R26','R27') else 'Pass' for k in RULES}
+            db.executemany('INSERT INTO fact_validation VALUES(?,?,?,?)',
+                           [(key,rev,k,v) for k,v in results.items()])
+            for j,k in enumerate(sorted(flags,key=rank),1):
+                db.execute('INSERT INTO fact_exception VALUES(?,?,?,?)',(key,rev,k,j))
+                if k not in opened:
+                    opened[k]=(rev,k in past)
+                    past.add(k)
+            for k,(start,reopened) in list(opened.items()):
+                closed=results[k]=='Pass'
+                if not closed and rev!=3:
+                    continue
+                ticket=f'{key}-{k}-{start}'
+                age=(clock[rev-1] if closed else 72)-clock[start-1]
+                sla=RULES[k]['hours']
+                def stamp(offset):
+                    return (base+timedelta(hours=clock[start-1]+offset)).isoformat()
+                state='Closed' if closed else 'Escalated' if age>sla else 'In progress'
+                db.execute('INSERT INTO fact_ticket VALUES(?,?,?,?,?,?,?,?,?)',
+                           (ticket,key,k,stamp(0),stamp(age) if closed else None,age,state,int(age>sla),int(reopened)))
+                steps=[(0,'Reopened' if reopened else 'New'),(1,'Assigned'),(2,'In progress')]
+                if age>sla:
+                    steps.append((sla,'Escalated'))
+                if closed:
+                    steps.extend([(age-1,'Pending validation'),(age,'Resolved'),(age,'Closed')])
+                    del opened[k]
+                prev='None'
+                for step,(offset,stage) in enumerate(steps):
+                    cycle=rev if closed and stage in ('Pending validation','Resolved','Closed') else start
+                    db.execute('INSERT INTO audit_log VALUES(?,?,?,?,?,?,?,?)',
+                               (ticket,step,stamp(offset),prev,stage,RULES[k]['owner'],f'B{cycle}',f'{key}/{cycle}/{k}'))
+                    prev=stage
+    db.commit()
 
 
-def inspect(b):
-    """Closed fixture contract. Reject unsupported shapes instead of reporting them ready."""
-    from datetime import date
-    if b["resourceType"] != "Bundle" or b["type"] != "collection":
-        raise ValueError("Expected collection")
-    rows = [e["resource"] for e in b["entry"]]
-    index = {r["resourceType"] + "/" + r["id"]: r for r in rows}
-    claims = [r for r in rows if r["resourceType"] == "Claim"]
-    if len(claims) != 1 or claims[0]["id"] != b["id"]:
-        raise ValueError("Expected one matching claim")
-    c = claims[0]
-    if len(c["item"]) != 1 or len(c["insurance"]) != 1 or not c["insurance"][0]["focal"]:
-        raise ValueError("Unsupported cardinality")
-    service = c["item"][0]["productOrService"]["text"]
-    if service not in SERVICES:
-        raise ValueError("Unknown service")
-    def resolve(link, kind):
-        r = index.get(link.get("reference"))
-        return r if r and r["resourceType"] == kind else None
-    errors = []
-    if len(index) != len(rows):
-        errors.append("R01")
-    if c.get("status") != "active" or c.get("use") != "preauthorization":
-        errors.append("R02")
-    patient = c.get("patient", {})
-    if not resolve(patient, "Patient"):
-        errors.append("R03")
-    policy = resolve(c["insurance"][0].get("coverage", {}), "Coverage")
-    if not policy:
-        errors.append("R04")
-    else:
-        if policy.get("beneficiary") != patient:
-            errors.append("R05")
-        if policy.get("status") != "active":
-            errors.append("R06")
-        span = policy["period"]
-        if not date.fromisoformat(span["start"]) <= date.fromisoformat(c["item"][0]["servicedDate"]) <= date.fromisoformat(span["end"]):
-            errors.append("R07")
-    docs = [resolve(x.get("valueReference", {}), "DocumentReference") for x in c.get("supportingInfo", [])]
-    if not docs or not all(docs):
-        errors.append("R08")
-    if any(d and d.get("subject") != patient for d in docs):
-        errors.append("R09")
-    if not resolve(c.get("provider", {}), "Organization"):
-        errors.append("R10")
-    return service, errors
+def query(db,sql):
+    return [dict(r) for r in db.execute(sql)]
 
 
-def run():
-    db = sqlite3.connect(":memory:")
-    db.row_factory = sqlite3.Row
-    db.executescript((ROOT / "schema.sql").read_text())
-    for rev in (0, 1):
-        for i in range(1, 601):
-            b = bundle(i, rev)
-            service, errors = inspect(b)
-            db.execute("INSERT INTO intake VALUES(?,?,?)", (b["id"], rev, service))
-            db.executemany("INSERT INTO finding VALUES(?,?,?)", [(b["id"], rev, e) for e in errors])
-    rows = [dict(r) for r in db.execute("SELECT * FROM comparison ORDER BY id")]
-    db.close()
-    if len(rows) != 600 or any(r["result"] == "Regression" for r in rows):
-        raise ValueError("Unpaired or regressed records")
-    return rows
+def write(name,rows):
+    with (DOC/(name+'.csv')).open('w',newline='',encoding='utf8') as f:
+        out=csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator='\n')
+        out.writeheader()
+        out.writerows(rows)
+
+
+def export(db):
+    DOC.mkdir(exist_ok=True)
+    reports={}
+    for path in sorted((ROOT/'sql').glob('*.sql'))[1:]:
+        name=path.stem[3:]
+        reports[name]=query(db,path.read_text())
+        write(name,reports[name])
+    if any(r['envelope_gap'] or r['disposition_gap'] for r in reports['reconciliation']):
+        raise ValueError('Unbalanced delivery')
+    if sum(r['missing'] for r in reports['reconciliation'])!=len(reports['missing']):
+        raise ValueError('Missing delivery mismatch')
+    write('rules',query(db,'SELECT * FROM dim_rule ORDER BY rule'))
+    write('tickets',query(db,'SELECT t.*,owner,severity,hours AS target FROM fact_ticket t JOIN dim_rule USING(rule) ORDER BY ticket'))
+    write('audit',query(db,'SELECT * FROM audit_log ORDER BY ticket, step'))
+    write('exceptions',query(db,'SELECT * FROM fact_exception ORDER BY id,rev,priority'))
+    write('quarantine',query(db,"SELECT * FROM fact_submission WHERE disposition='Quarantine' ORDER BY id,rev"))
+    write('mapping',query(db,"SELECT * FROM fact_submission WHERE source_lines<>target_lines OR source_service<>target_service ORDER BY id,rev"))
+    compact=[]
+    rows=[]
+    for row in db.execute("""SELECT a.id,day,service,provider,plan,x.flags,y.flags,z.flags,z.pending,z.disposition,
+        coalesce(t.ongoing,0),coalesce(t.late,0)
+        FROM fact_authorization a JOIN fact_submission x ON x.id=a.id AND x.rev=1
+        JOIN fact_submission y ON y.id=a.id AND y.rev=2 JOIN fact_submission z ON z.id=a.id AND z.rev=3
+        LEFT JOIN (SELECT id,count(*) ongoing,sum(breached) late FROM fact_ticket WHERE closed IS NULL GROUP BY id)t
+        ON a.id=t.id ORDER BY a.id"""):
+        result=transition([v.split() for v in row[5:8]])
+        compact.append([*row,result])
+        rows.append(dict(zip('id day service provider plan initial middle replay deferred disposition open_tickets overdue result'.split(),compact[-1])))
+    if len(rows)!=N: raise ValueError('Missing pair')
+    write('comparison',rows)
+    tickets=query(db,'SELECT id,rule,age_hours,closed IS NOT NULL done,breached,reopened,ticket FROM fact_ticket ORDER BY ticket')
+    summary=[compact,RULES,[list(t.values()) for t in tickets]]
+    html=(ROOT/'template.html').read_text(encoding='utf8').replace('__DATA__',json.dumps(summary,separators=(',',':')))
+    (DOC/'index.html').write_bytes(html.encode())
+    print(Counter(r['result'] for r in rows))
+    print(reports['reconciliation'])
 
 
 def build():
-    rows = run()
-    site = ROOT / "docs"
-    site.mkdir(exist_ok=True)
-    for name, data in [("comparison", rows), ("rules", [dict(code=k, issue=v[0], owner=v[1], action=v[2]) for k,v in RULES.items()])]:
-        with (site / (name + ".csv")).open("w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=data[0])
-            writer.writeheader()
-            writer.writerows(data)
-    page = (ROOT / "template.html").read_text(encoding="utf-8")
-    (site / "index.html").write_text(page.replace("__DATA__", json.dumps([rows, RULES])), encoding="utf-8")
-    print(Counter(r["result"] for r in rows))
+    # Create a fresh snapshot without deleting a user's working database on a failed run.
+    stage=ROOT/'stage.sqlite'
+    stage.unlink(missing_ok=True)
+    db=sqlite3.connect(stage)
+    db.row_factory=sqlite3.Row
+    try:
+        batch(db,N)
+        export(db)
+    finally:
+        db.close()
+    stage.replace(ROOT/'intake.sqlite')
 
 
-if __name__ == "__main__":
+if __name__=='__main__':
     build()

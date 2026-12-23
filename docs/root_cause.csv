@@ -1,0 +1,13 @@
+rev,rule,result,requests
+1,R05,Pending,398
+1,R09,Pending,398
+1,R19,Pending,398
+1,R20,Pending,398
+2,R05,Pending,163
+2,R09,Pending,163
+2,R19,Pending,163
+2,R20,Pending,163
+3,R05,Pending,63
+3,R09,Pending,63
+3,R19,Pending,63
+3,R20,Pending,63
