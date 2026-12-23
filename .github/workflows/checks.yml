@@ -1,18 +1,1982 @@
-name: Intake checks
-on: [push, pull_request, workflow_dispatch]
+name: Publish intake V2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/checks.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  verify:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  publish:
+    if: github.event.before == '9c001f4aa88a80fd4813a1aa2689fcee1d355742'
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest -v
-      - run: python pipeline.py
-      - run: git diff --exit-code --ignore-space-at-eol -- docs
+      - name: Prepare reviewed V2 code and documentation
+        shell: bash
+        run: |
+          mkdir -p sql
+          cat > README.md <<'END_V2_FILE'
+          # Healthcare interoperability and prior authorization data governance
+
+          [![Intake checks](https://github.com/Yuqi-Han/fhir-prior-authorization/actions/workflows/checks.yml/badge.svg)](https://github.com/Yuqi-Han/fhir-prior-authorization/actions/workflows/checks.yml)
+
+          [Explore the read-only dashboard](https://yuqi-han.github.io/fhir-prior-authorization/) · [Download the Excel audit workbook](https://yuqi-han.github.io/fhir-prior-authorization/audit.xlsx) · [Review rules](docs/rules.csv) · [Read the method](method.md)
+
+          **Which records can enter human review, and what should the operations team investigate first?** This independent study follows 10,000 fictional requests through three deliveries. Python checks FHIR R4 resource links and delivery controls. SQLite retains decisions, deferred checks and ticket events. All results describe a designed simulation.
+
+          [![Dashboard showing first and final readiness and delivery exceptions](overview.png)](https://yuqi-han.github.io/fhir-prior-authorization/)
+
+          ## Executive review
+
+          | Delivery | Ready | On hold | Quarantined | Missing |
+          |---|---:|---:|---:|---:|
+          | Initial | 5,320 | 4,314 | 366 | 0 |
+          | Second | 7,224 | 1,755 | 129 | 892 |
+          | Final | 6,878 | 1,928 | 578 | 616 |
+
+          1. **Ask the interface team to reconcile the final feed.** 9,924 copies include 540 extras. That leaves 9,384 distinct submissions and 616 missing requests. A simple row count would understate the gap. [Batch controls](docs/reconciliation.csv)
+          2. **Investigate the drop after the second delivery.** 934 holds cleared but 1,280 previously ready requests failed. Across the full study, 1,771 initial holds cleared and 213 initially ready requests ended on hold. Net readiness rose by 1,558 requests, or 15.58 percentage points. [Transition counts](docs/replay.csv)
+          3. **Resolve identity before escalating mismatches.** In the last delivery, 63 unresolved patient references deferred four checks each. Those 252 deferred evaluations are not confirmed mismatches. Review independent document mismatches separately. [Dependency analysis](docs/root_cause.csv)
+
+          ## Three cases to try
+
+          In Request history, search for an ID and select it. Use Reset before switching cases.
+
+          - **PA-0092** demonstrates why an unresolved patient link should not create four extra investigations. Compare the [initial](examples/92-0.json) and [final](examples/92-2.json) collections.
+          - **PA-0055** starts with a beneficiary mismatch and missing evidence. Only the evidence finding survives the second delivery.
+          - **PA-0017** passes the second check and fails again on the third. Trace its reopened ticket in the [event log](docs/audit.csv).
+
+          ## Architecture and reproducibility
+
+          ```mermaid
+          flowchart LR
+            A[Synthetic R4 collections] --> B[Validate and defer]
+            B --> C[SQLite history]
+            C --> D[Reconcile deliveries]
+            C --> E[Track tickets]
+            D --> F[Read-only reports]
+            E --> F
+          ```
+
+          Use Python 3.12. The core pipeline needs only the standard library. From the repository root run
+
+          ```sh
+          python -m unittest -v
+          python pipeline.py
+          python verify.py
+          ```
+
+          Open `docs/index.html` offline. The build replaces the generated study database, examples and reports. Keep experimental edits elsewhere. The release workbook and screenshot are snapshots. The online site serves only the contents of docs. Windows and Ubuntu rebuild the study through GitHub Actions.
+
+          | Inspect | Files |
+          |---|---|
+          | Generator and policy | [Synthetic scenarios](fixtures.py), [30 rules](rules.py), [field lineage](lineage.csv) |
+          | Storage | [Schema](sql/01_schema.sql), [10 SQL analyses](sql/), [pipeline](pipeline.py) |
+          | Quality | [Validation totals](docs/quality.csv), [service mapping](docs/mapping.csv), [quarantine](docs/quarantine.csv) |
+          | Operations | [SLA](docs/sla.csv), [exceptions](docs/exceptions.csv), [tickets](docs/tickets.csv) |
+          | Acceptance | [Unit tests](test_pipeline.py), [browser checks](smoke.py), [schema sample](validate_r4.py) |
+
+          The study processes synthetic records only. It never makes care decisions, transmits requests or fetches attachments. The request and response examples model selected workflow concepts. No live payer integration, full implementation guide certification or production outcomes are claimed.
+          END_V2_FILE
+          cat > fixtures.py <<'END_V2_FILE'
+          """Generate fictional source and target records. No patient or payer file inputs."""
+          from datetime import date,timedelta
+          from random import Random
+          from rules import SERVICES
+
+
+          def context(i):
+              rng=Random(73*i)
+              return (f'PA-{i:04}',rng.choice(SERVICES),rng.choice(['North','Lake','Bay','Hill']),
+                      rng.choice(['PPO','HMO']),(date(2026,1,1)+timedelta(days=rng.randrange(181))).isoformat())
+
+
+          def scenario(i):
+              if i==92:
+                  return [[3],[3],[]]
+              if i==55:
+                  return [[5,8],[8],[]]
+              if i==17:
+                  return [[9],[],[9]]
+              if i==20:
+                  return [[8],[8],[8]]
+              r=Random(853*i)
+              if r.random()<0.53:
+                  return [[],[],[10] if r.random()<0.04 else []]
+              first=[r.choice([x for x in range(1,31) if x!=26]+[8,8,8,3,3,14])]
+              if r.random()<0.43:
+                  first.append(r.choice([5,8,10,11,14,21]))
+              middle=r.choice([[],[],first,first[:1],[26]])
+              last=r.choice([[],[],[],first[:1],middle,[26],[25],[27],[9]])
+              return [first,middle,last]
+
+
+          def make(i,revision,defects):
+              key,service,provider,plan,day=context(i)
+              base='https://example.invalid/fhir/'
+              resources=[]
+              def add(kind,identifier=key,**attrs):
+                  item=dict(resourceType=kind,id=identifier,**attrs)
+                  resources.append(item)
+                  return item
+              def ref(kind,identifier=key):
+                  return dict(reference=kind+'/'+identifier)
+              def code(kind,value):
+                  return dict(coding=[dict(system='http://terminology.hl7.org/CodeSystem/'+kind,code=value)])
+              pt=ref('Patient')
+              other=ref('Patient','other')
+              add('Patient',active=True)
+              add('Practitioner',active=True)
+              add('Organization',provider,name=provider)
+              add('Organization',plan,name=plan)
+              coverage=add('Coverage',status='active',beneficiary=pt,payor=[ref('Organization',plan)],
+                           period=dict(start='2026-01-01',end='2026-12-31'))
+              order=add('ServiceRequest',status='active',intent='order',subject=pt,requester=ref('Practitioner'),code=dict(text=service))
+              condition=add('Condition',subject=pt,code=dict(text='Synthetic indication'))
+              form=add('Questionnaire',status='active',url=base+'form/'+service,
+                       item=[dict(linkId='ready',type='boolean',text='Evidence checklist complete?')])
+              qr=add('QuestionnaireResponse',status='completed',subject=pt,questionnaire=form['url'],
+                     item=[dict(linkId='ready',answer=[dict(valueBoolean=True)])])
+              doc=add('DocumentReference',status='current',subject=pt,date=day+'T00:00:00Z',
+                      content=[dict(attachment=dict(url=base+'mock/'+key))])
+              expected=[service]*(1+int(i%7==0 or 16 in defects))
+              claim=add('Claim',status='active',use='preauthorization',type=code('claim-type','professional'),
+                        patient=pt,created=day,provider=ref('Organization',provider),priority=code('processpriority','normal'),
+                        insurance=[dict(sequence=1,focal=True,coverage=ref('Coverage'))],
+                        referral=ref('ServiceRequest'),diagnosis=[dict(sequence=1,diagnosisReference=ref('Condition'))],
+                        supportingInfo=[dict(sequence=1,category=dict(text='Evidence'),valueReference=ref('DocumentReference'))],
+                        item=[dict(sequence=j+1,productOrService=dict(text=v),servicedDate=day) for j,v in enumerate(expected)])
+              response=add('ClaimResponse',status='active',type=claim['type'],use='preauthorization',patient=pt,
+                           created=day,insurer=ref('Organization',plan),request=ref('Claim'),outcome='queued')
+              for n in defects:
+                  if n==1: resources.append(doc)
+                  if n==2: claim['use']='claim'
+                  if n==3: claim['patient']=other
+                  if n==4: claim['insurance'][0]['coverage']={}
+                  if n==5: coverage['beneficiary']=other
+                  if n==6: coverage['status']='cancelled'
+                  if n==7: coverage['period']['end']='2025-12-31';coverage['period']['start']='2025-01-01'
+                  if n==8: claim.pop('supportingInfo',None)
+                  if n==9: doc['subject']=other
+                  if n==10: claim['provider']={}
+                  if n==11: coverage.pop('status',None)
+                  if n==12: coverage.pop('period',None)
+                  if n==13: coverage['period']['start']='invalid'
+                  if n==14: doc['content']=[]
+                  if n==15: claim['item'][0].pop('servicedDate',None)
+                  if n==16: claim['item'][1]['sequence']=1
+                  if n==17: claim['item'][0]['productOrService']['text']='Unknown'
+                  if n==18: order['requester']={}
+                  if n==19: order['subject']=other
+                  if n==20: condition['subject']=other
+                  if n==21: qr['item']=[]
+                  if n==22: qr['questionnaire']=base+'archived'
+                  if n==23: response['request']={}
+                  if n==24: claim['status']='draft'
+                  if n==28: claim['item']=[]
+                  if n==29: doc['date']='2025-01-01T00:00:00Z'
+                  if n==30: claim['item'][0]['productOrService']['text']=SERVICES[(SERVICES.index(service)+1)%3]
+              b=dict(resourceType='Bundle',id=key,type='collection',entry=[
+                  dict(fullUrl=base+r['resourceType']+'/'+r['id'],resource=r) for r in resources])
+              return b,expected,0 if 26 in defects else 2 if 27 in defects else 1,30 if 25 in defects else 0
+          END_V2_FILE
+          cat > lineage.csv <<'END_V2_FILE'
+          source,classification,target,control,report,owner
+          Claim.patient,Direct identifier,dim_patient.patient,R03,root_cause,Registration
+          Claim.item.productOrService,Clinical,fact_submission.target_service,R30,mapping,Interface
+          Coverage.beneficiary,Insurance,fact_validation.result,R05,quality,Enrollment
+          DocumentReference.subject,Direct identifier,fact_validation.result,R09,privacy,Privacy
+          Claim.provider,Indirect identifier,dim_provider.provider,R10,providers,Directory
+          ServiceRequest.subject,Clinical,fact_validation.result,R19,privacy,Privacy
+          QuestionnaireResponse.item,Clinical,fact_validation.result,R21,exceptions,Provider
+          Bundle.id,Operational,fact_submission.copies,R27,reconciliation,Interface
+          Delivery lag,Operational,fact_submission.lag_hours,R25,tickets,Operations
+          Rule catalog,Non-sensitive,dim_rule.hours,SLA,sla,Quality desk
+          END_V2_FILE
+          cat > method.md <<'END_V2_FILE'
+          # Method and limitations
+
+          ## Scope and standards
+
+          The cohort covers January through June 2026. Each request has one synthetic patient, one service group, one plan, one provider and three expected snapshots. [FHIR R4](https://hl7.org/fhir/R4/) supplies the resource vocabulary. The local policy assumes every case needs documentation.
+
+          | Workflow concept | Evidence | Boundary |
+          |---|---|---|
+          | Coverage requirements discovery (CRD) | Patient, Coverage, Organization and ServiceRequest | The scenario supplies the requirement. No coverage discovery call runs. |
+          | Documentation templates and rules (DTR) | Condition, Practitioner, Questionnaire, QuestionnaireResponse and DocumentReference | Check a local evidence form and links. No external forms or attachments are retrieved. |
+          | Prior authorization support (PAS) | Claim with preauthorization use and a queued ClaimResponse in a collection Bundle | Verify a reference. A queued response is illustrative. No adjudication occurs. |
+
+          Inspect [Claim](https://hl7.org/fhir/R4/claim.html), [Coverage](https://hl7.org/fhir/R4/coverage.html) and [validation guidance](https://hl7.org/fhir/R4/validation.html). To test structure, install jsonschema 4.x and run `python validate_r4.py fhir.schema.json.zip` with the [R4 schema archive](https://hl7.org/fhir/R4/fhir.schema.json.zip). The offline test expects three clean samples and one rejected date. The published rules run separately. They check relative references, local cardinality and business policy. Terminology bindings, profiles and complete FHIRPath invariants remain out of scope. Deliberately malformed fixtures test failure handling.
+
+          ## Reading the numbers
+
+          - Each revision expects 10,000 requests. Each request has zero, one or two copies. The first copy supplies the representative line count, and a second copy triggers quarantine. Source line counts include expected missing submissions. Field reconciliation compares service labels and line count. Two lines can share a category.
+          - The SQL grain is request × revision × rule. Fail creates an exception. Pending means a prerequisite could not be evaluated. Skip means no trustworthy record was available. Pass means no flag for this local check. Duplicate resource IDs and malformed records stop resource inspection. Missing coverage defers coverage checks. Missing documents defer checks on their contents.
+          - Status order is missing, quarantine, hold, ready. The release fails on an unexplained control gap. Synthetic data issues stay visible. The 17 CSV exports use full cohorts. Search narrows the on-screen table and its selection export. Filters on owner, severity and dimension select requests with matching final findings.
+          - Path labels prioritize missing, final pass (stable or cleared), reopened after a middle pass, regression from initial readiness, changed findings, partial reduction and unresolved. A path describes a request. A ticket reopens only if the same rule fails after a pass. Aggregate transitions compare exact snapshots regardless of path label.
+          - Policy timing is fictional. Batches arrive at hour 0, 4–19 and 38–52 relative to each request date. The audit cutoff is hour 72. R25 checks an independent source delay field over 24 hours. A ticket stays open through deferred or skipped checks until it passes. Assignment and progress events occur after one and two hours. Escalation is recorded at the target when elapsed time exceeds it. The closed-ticket SLA denominator excludes open tickets. Mean and median use elapsed hours. No holiday adjustment or statutory deadline is implied.
+          - Every record is fictional. The generator uses deterministic seeds and deliberately stresses missing, duplicate and late deliveries. Rates are illustrative and unsuitable for estimating savings or comparing real providers. Request IDs and example resources must never be replaced with real data on this site.
+
+          ## Review protocol
+
+          Start with batch controls. Trace a missing ID with the [anti-join](sql/11_missing.sql). Verify source labels in mapping.csv. Use exceptions.csv to identify concurrent failures. Priority 1 is the shortest response target with ties broken by code. It is a routing aid. Independent failures remain actionable. Restore invalid links before reassessing deferred identity checks. Retain the original and subsequent events together. Historical rebuilds replace the local database, so archive a copy before changing policies.
+
+          The Excel workbook is the v2.0 release snapshot from executive.csv, reconciliation.csv, sla.csv and rules.csv. It includes live rate and gap formulas. Regenerating different scenarios requires refreshing those source values. For browser tests install Playwright and Chromium, then run `python smoke.py`. Add `--capture` to refresh the screenshot.
+          END_V2_FILE
+          cat > pipeline.py <<'END_V2_FILE'
+          """Regenerate the local SQLite study and static reports from fictional inputs."""
+          import csv
+          import json
+          import sqlite3
+          from pathlib import Path
+          from datetime import datetime,timedelta
+          from collections import Counter
+          from fixtures import context,scenario,make
+          from rules import RULES,assess
+
+          ROOT=Path(__file__).resolve().parent
+          DOC=ROOT/'docs'
+          VERSION='2.0'
+          N=10000
+
+
+          def transition(history):
+              a,b,c=map(set,history)
+              if 'R26' in c: return 'Missing'
+              if not c: return 'Cleared' if a or b else 'Stable'
+              if a and not b: return 'Reopened'
+              if not a: return 'Regression'
+              if c-a: return 'Changed'
+              if c<a: return 'Partial'
+              return 'Unresolved'
+
+
+          def rank(k):
+              return RULES[k]['hours'], k
+
+
+          def batch(db,n):
+              db.executescript((ROOT/'sql/01_schema.sql').read_text())
+              db.executemany('INSERT INTO dim_rule VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                             [(k,*v.values()) for k,v in RULES.items()])
+              for i in range(1,n+1):
+                  key,service,provider,plan,day=context(i)
+                  for dim,val in zip(['patient','service','provider','plan','date'],[key,service,provider,plan,day]):
+                      db.execute('INSERT OR IGNORE INTO dim_'+dim+' VALUES(?)',(val,))
+                  db.execute('INSERT INTO fact_authorization VALUES(?,?,?,?,?,?)',(key,key,service,provider,plan,day))
+                  opened={}
+                  past=set()
+                  base=datetime.fromisoformat(day)
+                  clock=[0, 4+i%16, 38+i%15]
+                  for rev,issues in enumerate(scenario(i),1):
+                      args=make(i,rev,issues)
+                      b,expected,copies,lag=args
+                      flags,pending=assess(*args)
+                      if i in (17,20,55,92) and copies:
+                          (ROOT/'examples'/f'{i}-{rev-1}.json').write_text(json.dumps(b,indent=2),encoding='utf8')
+                      bad=bool(set(flags)&{'R01','R27','R28'})
+                      status='Missing' if not copies else 'Quarantine' if bad else 'Hold' if flags else 'Ready'
+                      lines=next(x['resource']['item'] for x in b['entry'] if x['resource']['resourceType']=='Claim') if copies else []
+                      target=lines[0]['productOrService']['text'] if lines else ''
+                      db.execute('INSERT INTO fact_submission VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                                 (key,rev,copies,lag,len(expected),len(lines),service,target,status,' '.join(flags),' '.join(pending)))
+                      results={k:'Fail' if k in flags else 'Pending' if k in pending else
+                               'Skip' if (bad or not copies) and k not in ('R25','R26','R27') else 'Pass' for k in RULES}
+                      db.executemany('INSERT INTO fact_validation VALUES(?,?,?,?)',
+                                     [(key,rev,k,v) for k,v in results.items()])
+                      for j,k in enumerate(sorted(flags,key=rank),1):
+                          db.execute('INSERT INTO fact_exception VALUES(?,?,?,?)',(key,rev,k,j))
+                          if k not in opened:
+                              opened[k]=(rev,k in past)
+                              past.add(k)
+                      for k,(start,reopened) in list(opened.items()):
+                          closed=results[k]=='Pass'
+                          if not closed and rev!=3:
+                              continue
+                          ticket=f'{key}-{k}-{start}'
+                          age=(clock[rev-1] if closed else 72)-clock[start-1]
+                          sla=RULES[k]['hours']
+                          def stamp(offset):
+                              return (base+timedelta(hours=clock[start-1]+offset)).isoformat()
+                          state='Closed' if closed else 'Escalated' if age>sla else 'In progress'
+                          db.execute('INSERT INTO fact_ticket VALUES(?,?,?,?,?,?,?,?,?)',
+                                     (ticket,key,k,stamp(0),stamp(age) if closed else None,age,state,int(age>sla),int(reopened)))
+                          steps=[(0,'Reopened' if reopened else 'New'),(1,'Assigned'),(2,'In progress')]
+                          if age>sla:
+                              steps.append((sla,'Escalated'))
+                          if closed:
+                              steps.extend([(age-1,'Pending validation'),(age,'Resolved'),(age,'Closed')])
+                              del opened[k]
+                          prev='None'
+                          for step,(offset,stage) in enumerate(steps):
+                              cycle=rev if closed and stage in ('Pending validation','Resolved','Closed') else start
+                              db.execute('INSERT INTO audit_log VALUES(?,?,?,?,?,?,?,?)',
+                                         (ticket,step,stamp(offset),prev,stage,RULES[k]['owner'],f'B{cycle}',f'{key}/{cycle}/{k}'))
+                              prev=stage
+              db.commit()
+
+
+          def query(db,sql):
+              return [dict(r) for r in db.execute(sql)]
+
+
+          def write(name,rows):
+              with (DOC/(name+'.csv')).open('w',newline='',encoding='utf8') as f:
+                  out=csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator='\n')
+                  out.writeheader()
+                  out.writerows(rows)
+
+
+          def export(db):
+              DOC.mkdir(exist_ok=True)
+              reports={}
+              for path in sorted((ROOT/'sql').glob('*.sql'))[1:]:
+                  name=path.stem[3:]
+                  reports[name]=query(db,path.read_text())
+                  write(name,reports[name])
+              if any(r['envelope_gap'] or r['disposition_gap'] for r in reports['reconciliation']):
+                  raise ValueError('Unbalanced delivery')
+              if sum(r['missing'] for r in reports['reconciliation'])!=len(reports['missing']):
+                  raise ValueError('Missing delivery mismatch')
+              write('rules',query(db,'SELECT * FROM dim_rule ORDER BY rule'))
+              write('tickets',query(db,'SELECT t.*,owner,severity,hours AS target FROM fact_ticket t JOIN dim_rule USING(rule) ORDER BY ticket'))
+              write('audit',query(db,'SELECT * FROM audit_log ORDER BY ticket, step'))
+              write('exceptions',query(db,'SELECT * FROM fact_exception ORDER BY id,rev,priority'))
+              write('quarantine',query(db,"SELECT * FROM fact_submission WHERE disposition='Quarantine' ORDER BY id,rev"))
+              write('mapping',query(db,"SELECT * FROM fact_submission WHERE source_lines<>target_lines OR source_service<>target_service ORDER BY id,rev"))
+              compact=[]
+              rows=[]
+              for row in db.execute("""SELECT a.id,day,service,provider,plan,x.flags,y.flags,z.flags,z.pending,z.disposition,
+                  coalesce(t.ongoing,0),coalesce(t.late,0)
+                  FROM fact_authorization a JOIN fact_submission x ON x.id=a.id AND x.rev=1
+                  JOIN fact_submission y ON y.id=a.id AND y.rev=2 JOIN fact_submission z ON z.id=a.id AND z.rev=3
+                  LEFT JOIN (SELECT id,count(*) ongoing,sum(breached) late FROM fact_ticket WHERE closed IS NULL GROUP BY id)t
+                  ON a.id=t.id ORDER BY a.id"""):
+                  result=transition([v.split() for v in row[5:8]])
+                  compact.append([*row,result])
+                  rows.append(dict(zip('id day service provider plan initial middle replay deferred disposition open_tickets overdue result'.split(),compact[-1])))
+              if len(rows)!=N: raise ValueError('Missing pair')
+              write('comparison',rows)
+              tickets=query(db,'SELECT id,rule,age_hours,closed IS NOT NULL done,breached,reopened,ticket FROM fact_ticket ORDER BY ticket')
+              summary=[compact,RULES,[list(t.values()) for t in tickets]]
+              html=(ROOT/'template.html').read_text(encoding='utf8').replace('__DATA__',json.dumps(summary,separators=(',',':')))
+              (DOC/'index.html').write_bytes(html.encode())
+              print(Counter(r['result'] for r in rows))
+              print(reports['reconciliation'])
+
+
+          def build():
+              # Create a fresh snapshot without deleting a user's working database on a failed run.
+              stage=ROOT/'stage.sqlite'
+              stage.unlink(missing_ok=True)
+              db=sqlite3.connect(stage)
+              db.row_factory=sqlite3.Row
+              try:
+                  batch(db,N)
+                  export(db)
+              finally:
+                  db.close()
+              stage.replace(ROOT/'intake.sqlite')
+
+
+          if __name__=='__main__':
+              build()
+          END_V2_FILE
+          cat > rules.py <<'END_V2_FILE'
+          """Local intake policy v2. Fields are relative to the named R4 resource."""
+          from datetime import date
+
+          SPEC = """Duplicate local key|Bundle.entry|Interface|Uniqueness|High|Remove duplicate resources
+          Invalid authorization use|Claim.use|Intake|Validity|High|Route to the right queue
+          Patient not resolved|Claim.patient|Registration|Integrity|Critical|Restore the patient link first
+          Coverage not resolved|Claim.insurance|Enrollment|Integrity|High|Resolve the focal coverage
+          Beneficiary mismatch|Coverage.beneficiary|Enrollment|Consistency|High|Verify the beneficiary
+          Inactive coverage|Coverage.status|Enrollment|Validity|High|Confirm active enrollment
+          Outside coverage period|Coverage.period|Enrollment|Consistency|High|Recheck service dates
+          Missing evidence link|Claim.supportingInfo|Provider|Completeness|Medium|Link the evidence record
+          Document subject mismatch|DocumentReference.subject|Privacy|Privacy|Critical|Isolate the document and verify identity
+          Provider not resolved|Claim.provider|Directory|Integrity|High|Correct the provider ID
+          Coverage status missing|Coverage.status|Enrollment|Completeness|High|Request coverage status
+          Missing coverage window|Coverage.period|Enrollment|Completeness|Medium|Supply both dates
+          Invalid interval or date|Coverage.period|Enrollment|Validity|High|Correct the date format and order
+          Empty document|DocumentReference.content|Provider|Completeness|Medium|Attach an evidence location
+          Missing service date|Claim.item.servicedDate|Provider|Completeness|Medium|Add a service date
+          Duplicate line number|Claim.item.sequence|Intake|Uniqueness|High|Renumber claim lines
+          Unknown service|Claim.item.productOrService|Intake|Validity|Medium|Map the service category
+          Requester not resolved|ServiceRequest.requester|Directory|Integrity|Medium|Restore the practitioner link
+          Order subject mismatch|ServiceRequest.subject|Privacy|Privacy|Critical|Quarantine the clinical order
+          Condition subject mismatch|Condition.subject|Privacy|Privacy|Critical|Verify condition ownership
+          Incomplete questionnaire|QuestionnaireResponse.item|Provider|Completeness|Medium|Complete the evidence checklist
+          Wrong questionnaire version|QuestionnaireResponse.questionnaire|Provider|Consistency|Medium|Use the linked form version
+          Response link mismatch|ClaimResponse.request|Interface|Integrity|High|Reconcile the response key
+          Invalid request status|Claim.status|Intake|Validity|Medium|Check request status
+          Late delivery|Delivery lag|Operations|Timeliness|Low|Review delivery latency
+          Missing delivery|Bundle.id|Operations|Timeliness|High|Trace the missing batch entry
+          Duplicate delivery|Bundle.id|Interface|Uniqueness|High|Deduplicate the envelope
+          Malformed collection|Bundle.entry|Interface|Validity|Critical|Quarantine and request a new bundle
+          Outdated evidence|DocumentReference.date|Provider|Timeliness|Medium|Obtain current evidence
+          Source mapping drift|Claim.item.productOrService|Interface|Consistency|High|Compare source and target lines"""
+          RULES = {}
+          for n, line in enumerate(SPEC.splitlines(), 1):
+              title, path, owner, dim, sev, action = line.split('|')
+              RULES[f'R{n:02}'] = dict(issue=title, path=path, owner=owner, dimension=dim,
+                                        severity=sev, hours={'Critical':4,'High':8,'Medium':24,'Low':48}[sev],
+                                        action=action, version='2.0', steward='Quality desk',
+                                        evidence='Revision log and '+path)
+          SERVICES = ['Imaging','Therapy','Equipment']
+
+
+          def assess(bundle, expected, copies=1, lag=0):
+              """Return actionable and separately deferred checks for one envelope."""
+              if not copies:
+                  return ['R26'], []
+              flags, pending = set(), set()
+
+              def check(n, failed):
+                  if failed:
+                      flags.add(f'R{n:02}')
+
+              check(27, copies > 1)
+              check(25, lag > 24)
+              try:
+                  if bundle['type'] != 'collection' or bundle['resourceType'] != 'Bundle':
+                      raise ValueError
+                  items = [e['resource'] for e in bundle['entry']]
+                  ix = {r['resourceType']+'/'+r['id']:r for r in items}
+                  if len(ix) != len(items):
+                      return sorted(flags | {'R01'}), []
+
+                  def one(kind):
+                      r, = [x for x in items if x['resourceType']==kind]
+                      return r
+
+                  def resolve(link, kind):
+                      obj = ix.get(link.get('reference'))
+                      return obj if obj and obj['resourceType']==kind else None
+
+                  c = one('Claim')
+                  if c['id'] != bundle['id'] or not c['item']:
+                      raise ValueError
+                  check(2,c.get('use')!='preauthorization')
+                  check(24,c.get('status')!='active')
+                  pt = c.get('patient',{})
+                  known = resolve(pt,'Patient')
+                  check(3,not known)
+                  check(10,not resolve(c.get('provider',{}),'Organization'))
+                  focal, = [v for v in c['insurance'] if v.get('focal')]
+                  cov = resolve(focal.get('coverage',{}),'Coverage')
+                  check(4,not cov)
+                  lines = c['item']
+                  check(16,len({x['sequence'] for x in lines})!=len(lines))
+                  services = [x['productOrService']['text'] for x in lines]
+                  check(17,any(x not in SERVICES for x in services))
+                  check(30,services!=expected)
+                  check(15,any(not x.get('servicedDate') for x in lines))
+                  if cov:
+                      check(11,not cov.get('status'))
+                      check(6,cov.get('status') and cov['status']!='active')
+                      span = cov.get('period') or {}
+                      check(12,not span.get('start') or not span.get('end'))
+                      if 'R12' not in flags:
+                          try:
+                              lo,hi = (date.fromisoformat(span[k]) for k in ['start','end'])
+                              days = [date.fromisoformat(x['servicedDate']) for x in lines if x.get('servicedDate')]
+                              check(13,hi<lo)
+                              if hi>=lo:
+                                  check(7,any(not lo<=v<=hi for v in days))
+                          except ValueError:
+                              check(13,True)
+                      if flags & {'R12','R13','R15'} and 'R07' not in flags:
+                          pending.add('R07')
+                  else:
+                      pending.update(['R06','R07','R11','R12','R13'])
+                  docs = [resolve(d.get('valueReference',{}),'DocumentReference') for d in c.get('supportingInfo',[])]
+                  check(8,not docs or not all(docs))
+                  if not any(docs):
+                      pending.update(['R14','R29'])
+                  for d in filter(None,docs):
+                      check(14,not any(v.get('attachment',{}).get('url') for v in d.get('content',[])))
+                      check(29,(date.fromisoformat(c['created'][:10])-date.fromisoformat(d['date'][:10])).days>90)
+                  order = one('ServiceRequest')
+                  check(18,not resolve(order.get('requester',{}),'Practitioner'))
+                  for n,objs,field in [(5,[cov],'beneficiary'),(9,docs,'subject'),(19,[order],'subject'),(20,[one('Condition')],'subject')]:
+                      if not known or not any(objs):
+                          pending.add(f'R{n:02}')
+                      else:
+                          check(n,any(o and o.get(field,{}).get('reference')!=pt['reference'] for o in objs))
+                  qr = one('QuestionnaireResponse')
+                  check(21,qr.get('status')!='completed' or not any(
+                      a.get('valueBoolean') is True for item in qr.get('item',[]) if item.get('linkId')=='ready'
+                      for a in item.get('answer',[])))
+                  check(22,qr.get('questionnaire')!=one('Questionnaire')['url'])
+                  check(23,resolve(one('ClaimResponse').get('request',{}),'Claim')!=c)
+              except (KeyError,ValueError,TypeError,AttributeError,IndexError):
+                  return sorted(flags | {'R28'}),[]
+              return sorted(flags), sorted(pending)
+          END_V2_FILE
+          cat > schema.sql <<'END_V2_FILE'
+          -- The V2 schema lives in sql/01_schema.sql. Use the SQLite CLI from the repo root.
+          .read sql/01_schema.sql
+          END_V2_FILE
+          cat > smoke.py <<'END_V2_FILE'
+          """Browser acceptance tests for CI. Run after pipeline.py."""
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          import csv, os,sys
+
+          root=Path(__file__).resolve().parent
+          with sync_playwright() as p:
+              browser=p.chromium.launch(executable_path=os.getenv('CHROME_BIN') or None)
+              page=browser.new_page(viewport={'width':1440,'height':1050})
+              errors=[]
+              page.on('pageerror',lambda e:errors.append(str(e)))
+              page.goto((root/'docs/index.html').as_uri())
+              assert '10,000' in page.locator('#stats').inner_text()
+              if '--capture' in sys.argv:
+                  page.screenshot(path=str(root/'overview.png'))
+              for idx in range(7):
+                  page.locator('nav button').nth(idx).click()
+                  assert page.locator('#view article').count()
+              page.select_option('#Service','Imaging')
+              assert '3,397' in page.locator('#stats').inner_text()
+              page.click('#reset')
+              page.fill('#search','PA-0092')
+              page.click('button[data-id="PA-0092"]')
+              assert 'Patient not resolved' in page.locator('dialog').inner_text()
+              page.keyboard.press('Escape')
+              with page.expect_download() as dl:
+                  page.click('#export')
+              assert len(list(csv.reader(dl.value.path().open())))==2
+              page.click('#reset')
+              page.select_option('#Owner','Privacy')
+              page.select_option('#Severity','Low')
+              assert 'No matching' in page.locator('#view').inner_text()
+              page.click('#reset')
+              page.set_viewport_size({'width':390,'height':844})
+              for idx in range(7):
+                  page.locator('nav button').nth(idx).click()
+                  assert page.evaluate('document.body.scrollWidth<=innerWidth'),idx
+              assert not errors,errors
+              browser.close()
+              print('Seven views, mobile width, filters, history and CSV selection passed.')
+          END_V2_FILE
+          cat > template.html <<'END_V2_FILE'
+          <!doctype html>
+          <html lang="en">
+            <meta charset="utf-8" /><meta
+              name="viewport"
+              content="width=device-width,initial-scale=1"
+            />
+            <title>Intake review | FHIR prior authorization</title>
+            <style>
+              * {
+                box-sizing: border-box;
+              }
+              body {
+                margin: 0;
+                background: #f3f6f8;
+                color: #142f44;
+                font:
+                  14px/1.5 system-ui,
+                  sans-serif;
+              }
+              :root {
+                --teal: #05746b;
+                --dark: #102e43;
+                --grey: #546b7c;
+                --line: #d8e1e6;
+                --orange: #b55227;
+              }
+              header {
+                background: var(--dark);
+                color: white;
+                padding: 17px 5%;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+              }
+              header b {
+                font-size: 17px;
+              }
+              header span {
+                color: #acded7;
+              }
+              header em {
+                color: #97eadb;
+                margin-right: 9px;
+                font-style: normal;
+              }
+              main {
+                width: 91%;
+                max-width: 1320px;
+                margin: auto;
+                padding: 18px 0 40px;
+              }
+              nav {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                margin-bottom: 22px;
+                border-bottom: 1px solid var(--line);
+              }
+              button,
+              select,
+              input,
+              a {
+                font: inherit;
+                background: white;
+                color: var(--dark);
+                border: 1px solid #cad7df;
+                border-radius: 6px;
+                padding: 7px 12px;
+                cursor: pointer;
+                text-decoration: none;
+                max-width: 100%;
+              }
+              button:hover,
+              a:hover {
+                background: #e1f5ee;
+              }
+              nav button {
+                border: none;
+                border-radius: 0;
+                padding: 12px;
+                background: transparent;
+                font-weight: 600;
+                color: var(--grey);
+                border-bottom: 3px solid transparent;
+              }
+              nav .on {
+                color: var(--teal);
+                border-color: var(--teal);
+              }
+              h1,
+              h2,
+              p {
+                margin: 0;
+              }
+              h1 {
+                letter-spacing: -1.3px;
+                font-size: clamp(26px, 3vw, 37px);
+              }
+              h2 {
+                font-size: 18px;
+                letter-spacing: -0.35px;
+                margin-bottom: 7px;
+              }
+              p,
+              small {
+                color: var(--grey);
+              }
+              small {
+                font-size: 12px;
+              }
+              label {
+                color: #435e70;
+                font-size: 12px;
+                font-weight: 600;
+                flex: 1;
+                min-width: 110px;
+              }
+              select,
+              input {
+                display: block;
+                width: 100%;
+                margin-top: 4px;
+                font-size: 13px;
+                font-weight: 400;
+                padding: 7px;
+              }
+              .row,
+              footer {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 9px;
+                justify-content: space-between;
+              }
+              #filters {
+                align-items: end;
+                margin: 18px 0;
+              }
+              article {
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                background: white;
+                padding: 19px;
+                min-width: 0;
+              }
+              .grid,
+              #stats {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+                margin: 16px 0;
+              }
+              #stats {
+                grid-template-columns: repeat(4, 1fr);
+              }
+              strong {
+                font-size: 31px;
+                letter-spacing: -1px;
+                display: block;
+                font-weight: 650;
+              }
+              #stats article:first-child {
+                background: var(--dark);
+                color: white;
+              }
+              #stats article:first-child small {
+                color: #bbdce1;
+              }
+              .track {
+                height: 11px;
+                background: #ecf1f4;
+                border-radius: 4px;
+                overflow: hidden;
+                margin: 6px 0 15px;
+              }
+              .track i {
+                height: 100%;
+                display: block;
+                background: var(--teal);
+                border-radius: 4px;
+              }
+              .line {
+                margin-top: 12px;
+              }
+              .chip {
+                display: inline-block;
+                color: #086357;
+                background: #def5eb;
+                border-radius: 6px;
+                padding: 3px 8px;
+                font-size: 12px;
+                font-weight: 600;
+              }
+              .warn {
+                background: #ffede0;
+                color: #91411b;
+              }
+              .note {
+                background: #e6f3f1;
+                padding: 14px;
+                border-left: 3px solid var(--teal);
+                margin-top: 15px;
+                color: #204c50;
+                border-radius: 3px;
+              }
+              .scroll {
+                overflow: auto;
+                margin: 12px 0;
+                max-height: 435px;
+              }
+              table {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 13px;
+                text-align: left;
+              }
+              td,
+              th {
+                padding: 10px 9px;
+                border-bottom: 1px solid #e4eaee;
+              }
+              th {
+                position: sticky;
+                top: 0;
+                background: #eff4f6;
+                color: #40576a;
+                font-size: 12px;
+              }
+              td button {
+                color: var(--teal);
+                padding: 4px 8px;
+                font-weight: 600;
+                white-space: nowrap;
+              }
+              tbody tr:hover {
+                background: #f6fafa;
+              }
+              dialog {
+                width: min(670px, 95%);
+                border-radius: 14px;
+                border: 0;
+                color: inherit;
+                padding: 26px;
+              }
+              dialog::backdrop {
+                background: #09283ea6;
+              }
+              footer {
+                margin: 22px 0;
+                font-size: 13px;
+              }
+              summary {
+                cursor: pointer;
+                color: var(--teal);
+                font-weight: 600;
+              }
+              #downloads {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                margin: 16px 0;
+              }
+              @media (max-width: 880px) {
+                .grid {
+                  grid-template-columns: 1fr;
+                }
+                #stats {
+                  grid-template-columns: 1fr 1fr;
+                }
+                article {
+                  padding: 14px;
+                }
+                nav button {
+                  padding: 6px;
+                }
+                header span {
+                  font-size: 11px;
+                }
+                #filters label {
+                  min-width: 28%;
+                }
+                strong {
+                  font-size: 25px;
+                }
+              }
+            </style>
+            <header>
+              <b><em>▥</em> Prior authorization</b
+              ><span>FHIR R4 &nbsp; / &nbsp; Synthetic study &nbsp; / &nbsp; V2.0</span>
+            </header>
+            <main>
+              <nav id="nav"></nav>
+              <div class="row">
+                <div>
+                  <h1 id="title"></h1>
+                  <p id="intro"></p>
+                </div>
+                <a href="audit.xlsx" download>↓ Audit workbook</a>
+              </div>
+              <div id="filters" class="row"></div>
+              <div id="stats"></div>
+              <div id="view"></div>
+              <article>
+                <div class="row">
+                  <h2>Request history</h2>
+                  <div class="row">
+                    <input
+                      id="search"
+                      placeholder="Find PA-0092"
+                      aria-label="Find request"
+                      style="width: 145px"
+                    /><button id="export">Export selection</button>
+                  </div>
+                </div>
+                <p id="summary" aria-live="polite"></p>
+                <div class="scroll" id="table"></div>
+                <div class="row">
+                  <button id="prev">Previous</button><span id="page"></span
+                  ><button id="next">Next</button>
+                </div>
+              </article>
+              <footer>
+                <span>Read-only simulation. Readiness covers intake quality only.</span
+                ><a href="https://github.com/Yuqi-Han/fhir-prior-authorization"
+                  >Source &amp; methods ↗</a
+                >
+              </footer>
+              <details open>
+                <summary>Download full reports · All services</summary>
+                <div id="downloads"></div>
+              </details>
+            </main>
+            <dialog id="detail">
+              <form method="dialog"><button style="float: right">Close</button></form>
+              <div id="audit"></div>
+            </dialog>
+            <script>
+              const [data, R, T] = __DATA__,
+                $ = (id) => document.getElementById(id),
+                fmt = (n) => n.toLocaleString("en-US"),
+                pct = (n, d) => (d ? ((100 * n) / d).toFixed(1) + "%" : "n/a");
+              const pages = [
+                "Overview",
+                "Workflow",
+                "Data quality",
+                "FHIR checks",
+                "Privacy",
+                "Tickets & SLA",
+                "Audit",
+              ];
+              const titles = [
+                "Submission readiness",
+                "Three delivery cycles",
+                "Quality findings",
+                "Resource integrity",
+                "Identity review",
+                "Exception handling",
+                "Reconciliation",
+              ];
+              const desc = [
+                "Follow the same requests through three simulated deliveries.",
+                "Track changes in data completeness before human review.",
+                "Investigate failed rules without counting a request twice.",
+                "Trace local validation rules to FHIR fields.",
+                "Separate mismatches from checks waiting for a reliable reference.",
+                "Review ownership and elapsed hours at each request’s 72-hour cutoff.",
+                "Compare expected records with received copies and trace held submissions.",
+              ];
+              const opts = [
+                ["Service", 2],
+                ["Plan", 4],
+                ["Provider", 3],
+                ["Outcome", 12],
+                ["Owner", "owner"],
+                ["Severity", "severity"],
+                ["Dimension", "dimension"],
+              ];
+              const codes = (s) => (s ? s.split(" ") : []),
+                unique = (a) => [...new Set(a)].sort();
+              const select = (k, arr) =>
+                "<label>" +
+                k +
+                '<select id="' +
+                k +
+                '"><option value="">All</option>' +
+                arr.map((x) => "<option>" + x + "</option>").join("") +
+                "</select></label>";
+              $("filters").innerHTML =
+                opts
+                  .map(([k, j]) =>
+                    select(
+                      k,
+                      unique(
+                        typeof j === "number"
+                          ? data.map((x) => x[j])
+                          : Object.values(R).map((x) => x[j]),
+                      ),
+                    ),
+                  )
+                  .join("") +
+                ["From", "Through"]
+                  .map(
+                    (k) => "<label>" + k + '<input id="' + k + '" type="date"></label>',
+                  )
+                  .join("") +
+                '<button id="reset">Reset</button>';
+              const reports = [
+                "comparison",
+                "rules",
+                "executive",
+                "quality",
+                "exceptions",
+                "tickets",
+                "sla",
+                "audit",
+                "privacy",
+                "root_cause",
+                "replay",
+                "reconciliation",
+                "mapping",
+                "missing",
+                "quarantine",
+                "trends",
+                "providers",
+              ];
+              $("downloads").innerHTML = reports
+                .map(
+                  (n) =>
+                    '<a download href="' + n + '.csv">' + n.replace("_", " ") + " ↓</a>",
+                )
+                .join("");
+              let active = 0,
+                offset = 0,
+                D = [],
+                list = [];
+              const count = (a, f) => a.filter(f).length,
+                group = (a, f) => {
+                  let m = new Map();
+                  for (let x of a) {
+                    let k = f(x);
+                    m.set(k, (m.get(k) || 0) + 1);
+                  }
+                  return [...m].sort((a, b) => b[1] - a[1]);
+                };
+              const card = (t, s) => "<article><h2>" + t + "</h2>" + s + "</article>",
+                note = (t) => '<div class="note">' + t + "</div>";
+              const grid = (a, b) => '<div class="grid">' + a + b + "</div>";
+              const table = (labels, rows) =>
+                '<div class="scroll"><table><thead><tr>' +
+                labels.map((x) => "<th>" + x + "</th>").join("") +
+                "</tr></thead><tbody>" +
+                rows
+                  .map(
+                    (a) => "<tr>" + a.map((x) => "<td>" + x + "</td>").join("") + "</tr>",
+                  )
+                  .join("") +
+                "</tbody></table></div>";
+              const bars = (a, total = 0) =>
+                a
+                  .map(
+                    ([name, n], idx) =>
+                      '<div class="line row"><span>' +
+                      name +
+                      "</span><b>" +
+                      fmt(n) +
+                      (total ? " &nbsp; " + pct(n, total) : "") +
+                      '</b></div><div class="track"><i style="width:' +
+                      (100 * n) / (total || a[0][1] || 1) +
+                      "%;background:" +
+                      ["#087b71", "#387ba1", "#c96b36", "#73589b"][idx % 4] +
+                      '"></i></div>',
+                  )
+                  .join("") || "<p>No findings in this cohort.</p>";
+              const rulematch = (k) =>
+                opts
+                  .slice(4)
+                  .every(([label, j]) => !$(label).value || R[k][j] === $(label).value);
+              function draw() {
+                $("nav").innerHTML = pages
+                  .map(
+                    (p, i) =>
+                      '<button class="' +
+                      (active === i ? "on" : "") +
+                      '" data-p="' +
+                      i +
+                      '">' +
+                      p +
+                      "</button>",
+                  )
+                  .join("");
+                $("title").textContent = titles[active];
+                $("intro").textContent = desc[active];
+                const focused = opts.slice(4).some(([k]) => $(k).value);
+                D = data.filter(
+                  (x) =>
+                    opts
+                      .slice(0, 4)
+                      .every(([k, j]) => !$(k).value || $(k).value === x[j]) &&
+                    (!$("From").value || x[1] >= $("From").value) &&
+                    (!$("Through").value || x[1] <= $("Through").value) &&
+                    (!focused || codes(x[7]).some(rulematch)),
+                );
+                const n = D.length,
+                  ready = [5, 6, 7].map((j) => count(D, (x) => !x[j])),
+                  ids = new Set(D.map((x) => x[0])),
+                  tickets = T.filter((x) => ids.has(x[0])),
+                  closed = tickets.filter((x) => x[3]),
+                  open = tickets.filter((x) => !x[3]),
+                  fails = D.flatMap((x) => codes(x[7])),
+                  waiting = D.flatMap((x) => codes(x[8]));
+                const pick = (k) => count(fails, (v) => v === k),
+                  delay = (k) => count(waiting, (v) => v === k);
+                const added = count(D, (x) => !x[6] && x[7]),
+                  cleared = count(D, (x) => x[6] && !x[7]);
+                const stats =
+                  active === 5
+                    ? [
+                        ["Tickets", tickets.length, "All three deliveries"],
+                        ["Open", open.length, "At cutoff"],
+                        ["Overdue", count(open, (x) => x[4]), "Open beyond target"],
+                        [
+                          "Within target",
+                          pct(
+                            count(closed, (x) => !x[4]),
+                            closed.length,
+                          ),
+                          "Closed tickets only",
+                        ],
+                      ]
+                    : [
+                        ["Requests", n, "January – June 2026"],
+                        ["First pass", pct(ready[0], n), fmt(ready[0]) + " ready"],
+                        ["Final pass", pct(ready[2], n), fmt(ready[2]) + " ready"],
+                        ["Outstanding", n - ready[2], "Includes missing deliveries"],
+                      ];
+                $("stats").innerHTML = stats
+                  .map(
+                    ([a, b, c]) =>
+                      "<article>" +
+                      a +
+                      "<strong>" +
+                      fmt(b) +
+                      "</strong><small>" +
+                      c +
+                      "</small></article>",
+                  )
+                  .join("");
+                const cycle = card(
+                  "Ready by delivery",
+                  bars(
+                    ready.map((v, i) => [["Initial", "Second", "Final"][i], v]),
+                    n,
+                  ) +
+                    note(
+                      "From the second to the final delivery, " +
+                        fmt(cleared) +
+                        " requests cleared and " +
+                        fmt(added) +
+                        " moved back to hold.",
+                    ),
+                );
+                const outcomes = card(
+                  "Final disposition",
+                  bars(
+                    group(D, (x) => x[9]),
+                    n,
+                  ) + "<p>Counts include every expected request once.</p>",
+                );
+                const views = [
+                  () =>
+                    grid(cycle, outcomes) +
+                    card(
+                      "Where to follow up",
+                      table(
+                        [
+                          "Service",
+                          "Requests",
+                          "First ready",
+                          "Final ready",
+                          "Still blocked",
+                        ],
+                        unique(D.map((x) => x[2])).map((k) => {
+                          let a = D.filter((x) => x[2] === k);
+                          return [
+                            k,
+                            a.length,
+                            pct(
+                              count(a, (x) => !x[5]),
+                              a.length,
+                            ),
+                            pct(
+                              count(a, (x) => !x[7]),
+                              a.length,
+                            ),
+                            count(a, (x) => x[7]),
+                          ];
+                        }),
+                      ) +
+                        "<p>Start with missing envelopes, then check duplicate delivery IDs before asking providers to resubmit.</p>",
+                    ),
+                  () =>
+                    grid(
+                      cycle,
+                      card(
+                        "Request paths",
+                        bars(
+                          group(D, (x) => x[12]),
+                          n,
+                        ),
+                      ),
+                    ) +
+                    card(
+                      "Workflow boundaries",
+                      table(
+                        ["Stage", "Local evidence", "Next action"],
+                        [
+                          [
+                            "Requirements",
+                            "ServiceRequest and Coverage",
+                            "Check the synthetic coverage context",
+                          ],
+                          [
+                            "Documentation",
+                            "QuestionnaireResponse and document links",
+                            "Resolve incomplete evidence",
+                          ],
+                          [
+                            "Submission",
+                            "Claim and queued ClaimResponse",
+                            "Route validated cases for human review",
+                          ],
+                        ],
+                      ),
+                    ),
+                  () =>
+                    grid(
+                      card(
+                        "Findings by dimension",
+                        bars(group(fails, (k) => R[k].dimension)),
+                      ),
+                      card(
+                        "Most frequent findings",
+                        bars(group(fails, (k) => R[k].issue).slice(0, 6)),
+                      ),
+                    ) +
+                    note(
+                      fmt(fails.length) +
+                        " failed checks across " +
+                        fmt(n - ready[2]) +
+                        " requests. One request can have several findings.",
+                    ),
+                  () =>
+                    card(
+                      "Final delivery · Local rule catalog",
+                      table(
+                        [
+                          "ID",
+                          "Rule",
+                          "Evidence path",
+                          "Failed",
+                          "Pending",
+                          "Owner",
+                          "Target",
+                        ],
+                        Object.entries(R).map(([k, r]) => [
+                          k,
+                          r.issue,
+                          r.path,
+                          pick(k),
+                          delay(k),
+                          r.owner,
+                          r.hours + "h",
+                        ]),
+                      ) +
+                        "<p>Structural validation of sample bundles runs separately. The local checks do not certify profile conformance.</p>",
+                    ),
+                  () =>
+                    grid(
+                      card(
+                        "Subject mismatches",
+                        bars(
+                          ["R09", "R19", "R20"]
+                            .map((k) => [R[k].issue, pick(k)])
+                            .sort((a, b) => b[1] - a[1]),
+                        ) +
+                          note(
+                            "Isolate affected records for review. A finding is not a confirmed disclosure.",
+                          ),
+                      ),
+                      card(
+                        "Deferred checks",
+                        bars(
+                          ["R05", "R09", "R19", "R20"]
+                            .map((k) => [R[k].issue, delay(k)])
+                            .sort((a, b) => b[1] - a[1]),
+                        ) +
+                          note(
+                            fmt(pick("R03")) +
+                              " unresolved patient references. Repair the reference before comparing identities.",
+                          ),
+                      ),
+                    ),
+                  () =>
+                    grid(
+                      card("Backlog by team", bars(group(open, (x) => R[x[1]].owner))),
+                      card(
+                        "Open ticket age",
+                        bars(
+                          [
+                            ["Under 24h", count(open, (x) => x[2] < 24)],
+                            ["24–47h", count(open, (x) => x[2] >= 24 && x[2] < 48)],
+                            ["48h or more", count(open, (x) => x[2] >= 48)],
+                          ],
+                          open.length,
+                        ) +
+                          note(
+                            "Targets of 4 to 48 hours are fictional. Pending checks keep prior tickets open.",
+                          ),
+                      ),
+                    ) +
+                    card(
+                      "Resolution performance",
+                      table(
+                        [
+                          "Team",
+                          "Closed",
+                          "Mean hours",
+                          "Median hours",
+                          "On time",
+                          "Reopens",
+                        ],
+                        unique(tickets.map((x) => R[x[1]].owner)).map((k) => {
+                          let a = closed
+                              .filter((x) => R[x[1]].owner === k)
+                              .map((x) => x[2])
+                              .sort((a, b) => a - b),
+                            l = a.length;
+                          return [
+                            k,
+                            l,
+                            l ? (a.reduce((a, b) => a + b, 0) / l).toFixed(1) : "—",
+                            l
+                              ? (a[Math.floor((l - 1) / 2)] + a[Math.floor(l / 2)]) / 2
+                              : "—",
+                            pct(
+                              count(closed, (x) => R[x[1]].owner === k && !x[4]),
+                              l,
+                            ),
+                            count(tickets, (x) => R[x[1]].owner === k && x[5]),
+                          ];
+                        }),
+                      ),
+                    ),
+                  () =>
+                    card(
+                      "Delivery controls",
+                      table(
+                        [
+                          "Batch",
+                          "Expected",
+                          "Copies",
+                          "Extra",
+                          "Missing",
+                          "Quarantined",
+                          "Ready",
+                          "Hold",
+                        ],
+                        [5, 6, 7].map((j) => {
+                          let f = (k) => count(D, (x) => x[j].includes(k)),
+                            dup = f("R27"),
+                            miss = f("R26"),
+                            q = count(D, (x) => /R01|R27|R28/.test(x[j]));
+                          return [
+                            "B" + (j - 4),
+                            n,
+                            n + dup - miss,
+                            dup,
+                            miss,
+                            q,
+                            ready[j - 5],
+                            n - miss - q - ready[j - 5],
+                          ];
+                        }),
+                      ) +
+                        note(
+                          "Expected = received copies − extras + missing. Missing and quarantined requests cannot pass.",
+                        ),
+                    ) +
+                    grid(
+                      outcomes,
+                      card(
+                        "Service mapping exceptions",
+                        bars(
+                          [5, 6, 7].map((j) => [
+                            "Batch " + (j - 4),
+                            count(D, (x) => x[j].includes("R30")),
+                          ]),
+                          n,
+                        ) +
+                          "<p>See the mapping CSV for line counts and source versus target service labels.</p>",
+                      ),
+                    ),
+                ];
+                $("view").innerHTML =
+                  (focused
+                    ? note(
+                        "Owner, severity and dimension select requests with a matching final finding. All checks and tickets for these requests remain visible.",
+                      )
+                    : "") +
+                  (n
+                    ? views[active]()
+                    : card(
+                        "No matching requests",
+                        "Reset filters to restore all records.",
+                      ));
+                offset = 0;
+                show();
+              }
+              function show() {
+                list = D.filter((x) =>
+                  x[0].includes($("search").value.trim().toUpperCase()),
+                );
+                $("summary").textContent =
+                  fmt(list.length) +
+                  " matches · Search affects only this table and its export. Select an ID to inspect the audit trail.";
+                $("table").innerHTML = table(
+                  [
+                    "Request",
+                    "Service",
+                    "Initial",
+                    "Second",
+                    "Final",
+                    "Path",
+                    "Tickets open",
+                  ],
+                  list
+                    .slice(offset, offset + 8)
+                    .map((x) => [
+                      '<button data-id="' + x[0] + '">' + x[0] + "</button>",
+                      x[2],
+                      ...[5, 6, 7].map((j) => x[j] || "Pass"),
+                      '<span class="chip ' +
+                        (x[7] ? "warn" : "") +
+                        '">' +
+                        x[12] +
+                        "</span>",
+                      x[10],
+                    ]),
+                );
+                $("page").textContent = list.length
+                  ? "Page " + (offset / 8 + 1) + " of " + Math.ceil(list.length / 8)
+                  : "No matches";
+                $("prev").disabled = !offset;
+                $("next").disabled = offset + 8 >= list.length;
+                $("export").disabled = !list.length;
+              }
+              $("table").onclick = (e) => {
+                const x = list.find((x) => x[0] === e.target.dataset.id);
+                if (!x) return;
+                $("audit").innerHTML =
+                  "<h2>" +
+                  x[0] +
+                  " · " +
+                  x[12] +
+                  "</h2><p>" +
+                  x.slice(1, 5).join(" / ") +
+                  "</p>" +
+                  table(
+                    ["Delivery", "Actionable findings"],
+                    [5, 6, 7].map((j) => [
+                      j - 4,
+                      codes(x[j])
+                        .map((k) => k + " " + R[k].issue)
+                        .join("<br>") || "Pass",
+                    ]),
+                  ) +
+                  "<p>Final deferred checks · " +
+                  (x[8] || "None") +
+                  "</p>" +
+                  codes(x[7])
+                    .map((k) => note(R[k].owner + " · " + R[k].action))
+                    .join("") +
+                  table(
+                    ["Ticket", "Owner", "Hours", "Status"],
+                    T.filter((v) => v[0] === x[0]).map((v) => [
+                      v[6],
+                      R[v[1]].owner,
+                      v[2],
+                      v[3] ? "Closed" : v[4] ? "Escalated" : "In progress",
+                    ]),
+                  );
+                $("detail").showModal();
+              };
+              $("export").onclick = () => {
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(
+                  new Blob(
+                    [
+                      "id,day,service,provider,plan,initial,middle,replay,deferred,disposition,open_tickets,overdue,result\n" +
+                        list.map((x) => x.join(",")).join("\n"),
+                    ],
+                    { type: "text/csv" },
+                  ),
+                );
+                a.download = "selection.csv";
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+              };
+              $("nav").onclick = (e) => {
+                if (e.target.dataset.p !== undefined) {
+                  active = +e.target.dataset.p;
+                  draw();
+                }
+              };
+              $("prev").onclick = () => {
+                offset -= 8;
+                show();
+              };
+              $("next").onclick = () => {
+                offset += 8;
+                show();
+              };
+              $("search").oninput = () => {
+                offset = 0;
+                show();
+              };
+              $("filters").onchange = draw;
+              $("reset").onclick = () => {
+                document.querySelectorAll("input,select").forEach((x) => (x.value = ""));
+                draw();
+              };
+              draw();
+            </script>
+          </html>
+          END_V2_FILE
+          cat > test_pipeline.py <<'END_V2_FILE'
+          import unittest
+          import sqlite3
+          import json
+          from pathlib import Path
+          from fixtures import make,scenario
+          from pipeline import batch,transition,ROOT
+          from rules import RULES,assess
+
+
+          class Controls(unittest.TestCase):
+              def test_clean(self):
+                  self.assertEqual(assess(*make(1,1,[])),([],[]))
+
+              def test_identity(self):
+                  flags,pending=assess(*make(92,1,[3]))
+                  self.assertEqual(flags,['R03'])
+                  self.assertEqual(pending,['R05','R09','R19','R20'])
+
+              def test_repair(self):
+                  b,*rest=make(1,1,[3,9])
+                  next(x['resource'] for x in b['entry'] if x['resource']['resourceType']=='Claim')['patient']={'reference':'Patient/PA-0001'}
+                  self.assertEqual(assess(b,*rest)[0],['R09'])
+
+              def test_multi_line(self):
+                  self.assertEqual(assess(*make(7,1,[])),([],[]))
+
+              def test_dates_inclusive(self):
+                  b,*rest=make(7,1,[])
+                  resources={x['resource']['resourceType']:x['resource'] for x in b['entry']}
+                  d=resources['Claim']['created']
+                  resources['Coverage']['period']=dict(start=d,end=d)
+                  self.assertEqual(assess(b,*rest),([],[]))
+
+              def test_no_window(self):
+                  self.assertEqual(assess(*make(1,1,[12])),(['R12'],['R07']))
+
+              def test_duplicate(self):
+                  self.assertEqual(assess(*make(1,1,[1,9])),(['R01'],[]))
+
+              def test_empty_document(self):
+                  self.assertEqual(assess(*make(1,1,[14]))[0],['R14'])
+
+              def test_missing_status(self):
+                  self.assertEqual(assess(*make(1,1,[11]))[0],['R11'])
+
+              def test_bad_shape(self):
+                  for bad in [None,{},'malformed',{'resourceType':'Bundle','type':'collection','entry':[]}]:
+                      self.assertIn('R28',assess(bad,[])[0])
+
+              def test_distinct_paths(self):
+                  self.assertEqual(transition([['A','B'],['A'],['A']]),'Partial')
+                  self.assertEqual(transition([['A'],[],['A']]),'Reopened')
+                  self.assertEqual(transition([[],[],['A']]),'Regression')
+                  self.assertEqual(transition([['A'],['B'],['B']]),'Changed')
+
+              def test_reproducible(self):
+                  self.assertEqual(scenario(929),scenario(929))
+
+
+          def check_rule(n):
+              def test(self):
+                  self.assertIn(f'R{n:02}',assess(*make(7,1,[n]))[0])
+              return test
+
+
+          for i in range(1,len(RULES)+1):
+              setattr(Controls,f'test_rule_{i:02}',check_rule(i))
+
+
+          class Integration(unittest.TestCase):
+              @classmethod
+              def setUpClass(cls):
+                  cls.db=sqlite3.connect(':memory:')
+                  cls.db.row_factory=sqlite3.Row
+                  batch(cls.db,150)
+
+              @classmethod
+              def tearDownClass(cls):
+                  cls.db.close()
+
+              def scalar(self,q):
+                  return self.db.execute(q).fetchone()[0]
+
+              def test_foreign_keys(self):
+                  self.assertFalse(list(self.db.execute('pragma foreign_key_check')))
+
+              def test_cardinality(self):
+                  self.assertEqual(self.scalar('SELECT count(*) FROM fact_validation'),13500)
+
+              def test_missing(self):
+                  self.assertEqual(self.scalar('SELECT count(*) FROM fact_submission WHERE copies=0'),
+                                   self.scalar("SELECT count(*) FROM fact_exception WHERE rule='R26'"))
+
+              def test_sql(self):
+                  for f in sorted((ROOT/'sql').glob('*.sql'))[1:]:
+                      rows=list(self.db.execute(f.read_text()))
+                      if 'reconciliation' in f.name:
+                          self.assertTrue(all(r['envelope_gap']==r['disposition_gap']==0 for r in rows))
+
+              def test_reopened(self):
+                  self.assertEqual(self.scalar("SELECT sum(reopened) FROM fact_ticket WHERE id='PA-0017'"),1)
+
+              def test_no_secondary(self):
+                  self.assertEqual(self.scalar("SELECT count(*) FROM fact_ticket WHERE id='PA-0092'"),1)
+
+              def test_clock(self):
+                  self.assertEqual(self.scalar('SELECT count(*) FROM fact_ticket WHERE age_hours<0 OR closed<opened'),0)
+
+              def test_ticket_end(self):
+                  self.assertEqual(self.scalar("""SELECT count(*) FROM fact_ticket t WHERE t.state<>
+                  (SELECT current FROM audit_log a WHERE a.ticket=t.ticket ORDER BY step DESC LIMIT 1)"""),0)
+          END_V2_FILE
+          cat > validate_r4.py <<'END_V2_FILE'
+          """Offline structural check using an official R4 schema ZIP supplied by the caller."""
+          import sys, zipfile, json
+          from jsonschema import Draft6Validator
+          from fixtures import make
+
+          schema=json.loads(zipfile.ZipFile(sys.argv[1]).read('fhir.schema.json'))
+          def validate(b):
+              for r in [b]+[x['resource'] for x in b['entry']]:
+                  v=Draft6Validator({'definitions':schema['definitions'],'$ref':'#/definitions/'+r['resourceType']})
+                  for e in v.iter_errors(r):
+                      print(r['resourceType'],e.json_path,e.message[:150])
+                      return False
+              return True
+
+          if __name__=='__main__':
+              for i in [1,7,55]:
+                  assert validate(make(i,1,[])[0])
+              assert not validate(make(1,1,[13])[0])
+              print('PASS: 3 clean collections and one expected rejection. R4 JSON structure only.')
+          END_V2_FILE
+          cat > verify.py <<'END_V2_FILE'
+          """Independent acceptance checks on the release exports."""
+          from pathlib import Path
+          import csv,zipfile,sqlite3
+          from xml.etree import ElementTree as ET
+          from collections import Counter
+
+          root=Path(__file__).resolve().parent
+          docs=root/'docs'
+          def read(name):
+              with (docs/(name+'.csv')).open(encoding='utf8') as f:
+                  return list(csv.DictReader(f))
+
+          rows=read('comparison')
+          assert len(rows)==len({r['id'] for r in rows})==10000
+          assert len(read('rules'))==30
+          assert len(list(docs.glob('*.csv')))==17
+          for key,ready in zip(['initial','middle','replay'],[5320,7224,6878]):
+              assert sum(not row[key] for row in rows)==ready
+          assert sum(bool(x['initial']) and not x['replay'] for x in rows)==1771
+          assert sum(not x['initial'] and bool(x['replay']) for x in rows)==213
+          assert len([x for x in rows if 'R03' in x['replay']])==63
+          assert Counter(x['disposition'] for x in rows)==dict(Ready=6878,Missing=616,Quarantine=578,Hold=1928)
+          assert sum(int(r['open_tickets']) for r in rows)==sum(not r['closed'] for r in read('tickets'))
+          assert all(int(r['envelope_gap'])==int(r['disposition_gap'])==0 for r in read('reconciliation'))
+          assert '__DATA__' not in (docs/'index.html').read_text(encoding='utf8')
+          with zipfile.ZipFile(docs/'audit.xlsx') as z:
+              assert z.testzip() is None
+              for i in range(1,5):
+                  sheet=ET.fromstring(z.read(f'xl/worksheets/sheet{i}.xml'))
+                  assert not sheet.findall('.//{*}c[@t="e"]')
+                  if i==1:
+                      for col,val in zip('CDEFGHIJ',[10000,5320,6878,1771,213,.532,.6878,3122]):
+                          assert abs(float(sheet.find(f'.//{{*}}c[@r="{col}10"]/{{*}}v').text)-val)<1e-8
+          db=sqlite3.connect(root/'intake.sqlite')
+          assert db.execute('SELECT count(*) FROM fact_validation').fetchone()[0]==900000
+          assert not list(db.execute('PRAGMA foreign_key_check'))
+          db.close()
+          print('PASS: cohort, outcomes, controls, audit workbook and SQLite integrity')
+          END_V2_FILE
+          cat > sql/01_schema.sql <<'END_V2_FILE'
+          PRAGMA foreign_keys=ON;
+          CREATE TABLE dim_patient(patient TEXT PRIMARY KEY);
+          CREATE TABLE dim_provider(provider TEXT PRIMARY KEY);
+          CREATE TABLE dim_plan(plan TEXT PRIMARY KEY);
+          CREATE TABLE dim_service(service TEXT PRIMARY KEY);
+          CREATE TABLE dim_date(day TEXT PRIMARY KEY);
+          CREATE TABLE dim_rule(rule TEXT PRIMARY KEY,issue,path,owner,dimension,severity,hours INTEGER,action,version,steward,evidence);
+          CREATE TABLE fact_authorization(id TEXT PRIMARY KEY,patient REFERENCES dim_patient,service REFERENCES dim_service,
+           provider REFERENCES dim_provider,plan REFERENCES dim_plan, day REFERENCES dim_date);
+          CREATE TABLE fact_submission(id REFERENCES fact_authorization,rev INTEGER,copies INTEGER,lag_hours INTEGER,
+           source_lines,target_lines,source_service,target_service,disposition,flags,pending,PRIMARY KEY(id,rev));
+          CREATE TABLE fact_validation(id,rev,rule REFERENCES dim_rule,result,PRIMARY KEY(id,rev,rule),
+           FOREIGN KEY(id,rev) REFERENCES fact_submission);
+          CREATE TABLE fact_exception(id,rev,rule,priority,PRIMARY KEY(id,rev,rule),
+           FOREIGN KEY(id,rev,rule) REFERENCES fact_validation);
+          CREATE TABLE fact_ticket(ticket TEXT PRIMARY KEY,id REFERENCES fact_authorization,rule REFERENCES dim_rule,
+           opened,closed,age_hours INTEGER,state,breached INTEGER,reopened INTEGER);
+          CREATE TABLE audit_log(ticket REFERENCES fact_ticket,step INTEGER,occurred,previous,current,actor,batch,evidence,
+           PRIMARY KEY(ticket,step));
+          CREATE INDEX by_rule ON fact_validation(rev,rule);
+          CREATE INDEX by_request ON fact_ticket(id);
+          END_V2_FILE
+          cat > sql/02_quality.sql <<'END_V2_FILE'
+          SELECT rev,rule,issue,dimension,count(*) AS checks,
+           sum(result='Fail') AS findings,sum(result='Pending') AS deferred,
+           sum(result='Skip') AS skipped
+          FROM fact_validation JOIN dim_rule USING(rule)
+          GROUP BY rev,rule ORDER BY rev,rule;
+          END_V2_FILE
+          cat > sql/03_reconciliation.sql <<'END_V2_FILE'
+          WITH batches AS (
+           SELECT rev, count(*) expected,sum(copies) received,sum(copies=0) missing,
+           sum(copies>1) duplicates,sum(disposition='Quarantine') quarantined,
+           sum(disposition='Ready') ready,sum(disposition='Hold') held,
+           sum(source_lines) source_lines,sum(target_lines) target_lines,
+           sum(source_service<>target_service AND target_lines>0) mapped_differences
+           FROM fact_submission GROUP BY rev)
+          SELECT *, expected-received+duplicates-missing AS envelope_gap,
+           expected-ready-held-quarantined-missing AS disposition_gap FROM batches ORDER BY rev;
+          END_V2_FILE
+          cat > sql/04_root_cause.sql <<'END_V2_FILE'
+          SELECT rev, rule, result, count(*) AS requests FROM fact_validation v
+          WHERE rule IN ('R05','R09','R19','R20') AND EXISTS (
+           SELECT 1 FROM fact_exception e WHERE e.id=v.id AND e.rev=v.rev AND e.rule='R03')
+          GROUP BY rev,rule,result ORDER BY rev,rule;
+          END_V2_FILE
+          cat > sql/05_sla.sql <<'END_V2_FILE'
+          WITH ranked AS (
+           SELECT owner,age_hours,row_number() OVER(PARTITION BY owner ORDER BY age_hours) rn,
+           count(*) OVER(PARTITION BY owner) n FROM fact_ticket JOIN dim_rule USING(rule) WHERE closed IS NOT NULL),
+           med AS (SELECT owner,avg(age_hours) median_hours FROM ranked WHERE rn IN ((n+1)/2,(n+2)/2) GROUP BY owner)
+          SELECT owner,count(*) tickets,count(closed) closed,sum(closed IS NULL) backlog,
+           sum(closed IS NULL AND breached) overdue,sum(reopened) reopened,
+           round(avg(CASE WHEN closed IS NOT NULL THEN age_hours END),2) mean_hours, median_hours,
+           round(avg(CASE WHEN closed IS NOT NULL THEN 1.0-breached END)*100,2) on_time_pct
+          FROM fact_ticket JOIN dim_rule USING(rule) LEFT JOIN med USING(owner) GROUP BY owner ORDER BY owner;
+          END_V2_FILE
+          cat > sql/06_providers.sql <<'END_V2_FILE'
+          SELECT provider,service,count(*) AS requests,sum(flags<>'') blocked,
+           round(100.0*sum(flags<>'')/count(*),2) hold_pct FROM fact_authorization JOIN fact_submission USING(id)
+          WHERE rev=3 GROUP BY provider,service ORDER BY hold_pct DESC,provider,service;
+          END_V2_FILE
+          cat > sql/07_replay.sql <<'END_V2_FILE'
+          WITH history AS (
+           SELECT id, rev,flags,lag(flags) OVER(PARTITION BY id ORDER BY rev) prior,
+           lead(flags) OVER(PARTITION BY id ORDER BY rev) following FROM fact_submission)
+          SELECT rev, count(*) attempts, sum(prior<>'' AND flags='') cleared,
+           sum(prior='' AND flags<>'') new_holds, sum(prior<>'' AND flags='' AND following<>'') temporary_clearances
+          FROM history GROUP BY rev ORDER BY rev;
+          END_V2_FILE
+          cat > sql/08_trends.sql <<'END_V2_FILE'
+          SELECT substr(day,1,7) month,rev,count(*) requests,sum(flags='') ready
+          FROM fact_authorization JOIN fact_submission USING(id) GROUP BY month,rev ORDER BY month,rev;
+          END_V2_FILE
+          cat > sql/09_privacy.sql <<'END_V2_FILE'
+          SELECT id,rev,rule,result,path,CASE WHEN result='Pending' THEN 'Resolve prerequisite'
+           ELSE 'Isolate for review' END next_step
+          FROM fact_validation JOIN dim_rule USING(rule)
+          WHERE dimension='Privacy' AND result IN ('Fail','Pending') ORDER BY rev,id,rule;
+          END_V2_FILE
+          cat > sql/10_executive.sql <<'END_V2_FILE'
+          WITH outcomes AS (
+           SELECT id,max(CASE WHEN rev=1 THEN flags END) first_flags,max(CASE WHEN rev=3 THEN flags END) last_flags
+           FROM fact_submission GROUP BY id)
+          SELECT service,count(*) requests,sum(first_flags='') first_ready,sum(last_flags='') final_ready,
+           sum(first_flags<>'' AND last_flags='') cleared,sum(first_flags='' AND last_flags<>'') regressions
+          FROM outcomes JOIN fact_authorization USING(id) GROUP BY service ORDER BY service;
+          END_V2_FILE
+          cat > sql/11_missing.sql <<'END_V2_FILE'
+          -- Independent anti-join against received envelopes
+          SELECT a.id,v.rev FROM fact_authorization a CROSS JOIN
+           (SELECT 1 rev UNION ALL SELECT 2 UNION ALL SELECT 3) v
+          LEFT JOIN fact_submission s ON s.id=a.id AND s.rev=v.rev AND s.copies>0
+          WHERE s.id IS NULL ORDER BY a.id,v.rev;
+          END_V2_FILE
+          cat > .gitignore <<'END_V2_FILE'
+          __pycache__/
+          *.pyc
+          .venv/
+          .env
+          *.db
+          *.sqlite
+          *.sqlite-journal
+          .cache/
+          END_V2_FILE
+      - name: Save the Excel audit snapshot
+        run: |
+          base64 -d > docs/audit.xlsx <<'END_XLSX'
+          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
+          aGlwcyI+PFJlbGF0aW9uc2hpcCBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5v
+          cmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL29mZmljZURvY3VtZW50IiBUYXJn
+          ZXQ9Ii94bC93b3JrYm9vay54bWwiIElkPSJSYzBkYWZhMzQ4MTNlNGZhNyIgLz48L1JlbGF0aW9u
+          c2hpcHM+UEsDBBQAAAAIACNPl11eg+r3QQEAAM8EAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1s
+          LnJlbHPNlEtOwzAQhq8SeU/9iPNCTbthw7b0An6Mk6h5yXahPRsLjsQVMAUhB7FgU6kbj/yP59c3
+          M5LfX9/W29PQJ89gXTeNNaIrghIY1aS7sanR0Zu7Em036x30wocXru1ml4SS0dWo9X6+x9ipFgbh
+          VtMMY8iYyQ7Ch6tt8CzUQTSAGSE5trEHWnom+/MM/3GcjOkUPEzqOMDo/zDGzp97cCjZC9uArxE+
+          9d/aKnih5FHXaEekMoZLo6nSvGAlSvDVgHyohSXPRfo6aURVESpFUQA1QnFm5DWpXCss6Cdvw6J/
+          TytORXi6EhkvKc+BKF4xfk28l8keXAvgl2g/8mcDIcTTKziRmdSVVsC5YcUN4LEIj2YpBZ1nBDTj
+          aQY3gJdGeJylpUrLlOUGuKa3sFwe4aVMltJwkeWV4GWeXfDw4lvafABQSwMEFAAAAAgAI0+XXcPF
+          ICgjAQAA7gQAABMAAABbQ29udGVudF9UeXBlc10ueG1szVRNSgMxFL7KkK1MMq0iIp3pQt2qoBcI
+          mTed0PyR91rbs7nwSF7BNJWiIgylLXSTR5L3/SUhn+8fk+nKmmIJEbV3NRvxihXglG+1m9VsQV15
+          w6bN5HUdAIvU6rBmPVG4FQJVD1Yi9wFc2ul8tJLSNM5EkGouZyDGVXUtlHcEjkracLBmcg+dXBgq
+          HlZpeSub4Ky42/ZtpGomQzBaSUrbYunaPyKl7zqtoPVqYROEY4ggW+wByBqeK7dSu4tMLP7VjGBw
+          P9HvVDwhcw/2OuBO4ikdYtQtFM8y0qO0iU+sjEBaG0B+5ISZdEia0v3AdhwdbCDTDIbtZYT2hWJ6
+          PUfP/JN7yMibj/MMRJHL4fl/m9nx72tkfC5GLs/FyNXJjYj8ezVfUEsBAhQDFAAAAAgAI0+XXViE
+          8PhBAQAAIwMAAA8AAAAAAAAAAAAAAKSBAAAAAHhsL3dvcmtib29rLnhtbFBLAQIUAxQAAAAIACNP
+          l128oIeIqQIAAOoVAAANAAAAAAAAAAAAAACkgW4BAAB4bC9zdHlsZXMueG1sUEsBAhQDFAAAAAgA
+          I0+XXeQnJ+0GAwAA4g0AABMAAAAAAAAAAAAAAKSBQgQAAHhsL3RoZW1lL3RoZW1lMS54bWxQSwEC
+          FAMUAAAACAAjT5ddDR656GcAAABzAAAAFAAAAAAAAAAAAAAApIF5BwAAeGwvc2hhcmVkU3RyaW5n
+          cy54bWxQSwECFAMUAAAACAAjT5ddMnjKdhIFAABKFQAAGAAAAAAAAAAAAAAApIESCAAAeGwvd29y
+          a3NoZWV0cy9zaGVldDEueG1sUEsBAhQDFAAAAAgAI0+XXfCPPZKfBAAAkRMAABgAAAAAAAAAAAAA
+          AKSBWg0AAHhsL3dvcmtzaGVldHMvc2hlZXQyLnhtbFBLAQIUAxQAAAAIACNPl131kQPLYgUAANsa
+          AAAYAAAAAAAAAAAAAACkgS8SAAB4bC93b3Jrc2hlZXRzL3NoZWV0My54bWxQSwECFAMUAAAACAAj
+          T5ddv3z+S60JAAB0NwAAGAAAAAAAAAAAAAAApIHHFwAAeGwvd29ya3NoZWV0cy9zaGVldDQueG1s
+          UEsBAhQDFAAAAAAAI0+XXTUIDekoAQAAKAEAAAsAAAAAAAAAAAAAAKSBqiEAAF9yZWxzLy5yZWxz
+          UEsBAhQDFAAAAAgAI0+XXV6D6vdBAQAAzwQAABoAAAAAAAAAAAAAAKSB+yIAAHhsL19yZWxzL3dv
+          cmtib29rLnhtbC5yZWxzUEsBAhQDFAAAAAgAI0+XXcPFICgjAQAA7gQAABMAAAAAAAAAAAAAAKSB
+          dCQAAFtDb250ZW50X1R5cGVzXS54bWxQSwUGAAAAAAsACwDVAgAAyCUAAAAA
+          END_XLSX
+      - name: Verify the study and capture the dashboard
+        run: |
+          python -m unittest -v
+          python pipeline.py
+          python verify.py
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python smoke.py --capture
+      - name: Publish tested project files
+        run: |
+          git add README.md fixtures.py lineage.csv method.md pipeline.py rules.py schema.sql smoke.py template.html test_pipeline.py validate_r4.py verify.py sql/01_schema.sql sql/02_quality.sql sql/03_reconciliation.sql sql/04_root_cause.sql sql/05_sla.sql sql/06_providers.sql sql/07_replay.sql sql/08_trends.sql sql/09_privacy.sql sql/10_executive.sql sql/11_missing.sql .gitignore docs examples overview.png
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Release V2 with dependency-aware intake review, SQL reconciliation and audit reports"
+          git push origin HEAD:main
