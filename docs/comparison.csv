@@ -1,0 +1,601 @@
+id,service,initial,replay,result
+PA-0001,Therapy,,,Stable
+PA-0002,Equipment,,,Stable
+PA-0003,Imaging,,,Stable
+PA-0004,Therapy,,,Stable
+PA-0005,Imaging,R08,,Cleared
+PA-0006,Therapy,,,Stable
+PA-0007,Equipment,,,Stable
+PA-0008,Imaging,,,Stable
+PA-0009,Therapy,,,Stable
+PA-0010,Imaging,R08,,Cleared
+PA-0011,Therapy,R05,,Cleared
+PA-0012,Equipment,,,Stable
+PA-0013,Imaging,R07,,Cleared
+PA-0014,Therapy,,,Stable
+PA-0015,Imaging,R08,,Cleared
+PA-0016,Therapy,,,Stable
+PA-0017,Equipment,R09,,Cleared
+PA-0018,Imaging,,,Stable
+PA-0019,Therapy,R10,,Cleared
+PA-0020,Imaging,R08,R08,Open
+PA-0021,Therapy,,,Stable
+PA-0022,Equipment,R05,,Cleared
+PA-0023,Imaging,R03 R05 R09,,Cleared
+PA-0024,Therapy,,,Stable
+PA-0025,Imaging,R08,,Cleared
+PA-0026,Therapy,R07,,Cleared
+PA-0027,Equipment,,,Stable
+PA-0028,Imaging,R08,R08,Open
+PA-0029,Therapy,R06,,Cleared
+PA-0030,Imaging,R08,,Cleared
+PA-0031,Therapy,R04,,Cleared
+PA-0032,Equipment,,,Stable
+PA-0033,Imaging,R05,,Cleared
+PA-0034,Therapy,R09,,Cleared
+PA-0035,Imaging,R08,,Cleared
+PA-0036,Therapy,,,Stable
+PA-0037,Equipment,R01,,Cleared
+PA-0038,Imaging,R10,,Cleared
+PA-0039,Therapy,R07,,Cleared
+PA-0040,Imaging,R08,R08,Open
+PA-0041,Therapy,R02,,Cleared
+PA-0042,Equipment,,,Stable
+PA-0043,Imaging,,,Stable
+PA-0044,Therapy,R05,R05,Open
+PA-0045,Imaging,R08,,Cleared
+PA-0046,Therapy,R03 R05 R09,,Cleared
+PA-0047,Equipment,,,Stable
+PA-0048,Imaging,,,Stable
+PA-0049,Therapy,,,Stable
+PA-0050,Imaging,R08,,Cleared
+PA-0051,Therapy,R09,,Cleared
+PA-0052,Equipment,R07,R07,Open
+PA-0053,Imaging,,,Stable
+PA-0054,Therapy,,,Stable
+PA-0055,Imaging,R05 R08,,Cleared
+PA-0056,Therapy,,,Stable
+PA-0057,Equipment,R10,,Cleared
+PA-0058,Imaging,R06,,Cleared
+PA-0059,Therapy,,,Stable
+PA-0060,Imaging,R08,R08,Open
+PA-0061,Therapy,,,Stable
+PA-0062,Equipment,R04,,Cleared
+PA-0063,Imaging,R08,,Cleared
+PA-0064,Therapy,,,Stable
+PA-0065,Imaging,R07 R08,,Cleared
+PA-0066,Therapy,R05,,Cleared
+PA-0067,Equipment,,,Stable
+PA-0068,Imaging,R09,R09,Open
+PA-0069,Therapy,R03 R05 R09,,Cleared
+PA-0070,Imaging,R08,,Cleared
+PA-0071,Therapy,,,Stable
+PA-0072,Equipment,,,Stable
+PA-0073,Imaging,,,Stable
+PA-0074,Therapy,R01,,Cleared
+PA-0075,Imaging,R08,,Cleared
+PA-0076,Therapy,R10,R10,Open
+PA-0077,Equipment,R05,,Cleared
+PA-0078,Imaging,R07,,Cleared
+PA-0079,Therapy,,,Stable
+PA-0080,Imaging,R08,R08,Open
+PA-0081,Therapy,,,Stable
+PA-0082,Equipment,R02,,Cleared
+PA-0083,Imaging,,,Stable
+PA-0084,Therapy,,,Stable
+PA-0085,Imaging,R08,,Cleared
+PA-0086,Therapy,,,Stable
+PA-0087,Equipment,R06,,Cleared
+PA-0088,Imaging,R05,R05,Open
+PA-0089,Therapy,,,Stable
+PA-0090,Imaging,R08,,Cleared
+PA-0091,Therapy,R07,,Cleared
+PA-0092,Equipment,R03 R05 R09,R03 R05 R09,Open
+PA-0093,Imaging,R04,,Cleared
+PA-0094,Therapy,,,Stable
+PA-0095,Imaging,R08 R10,,Cleared
+PA-0096,Therapy,,,Stable
+PA-0097,Equipment,,,Stable
+PA-0098,Imaging,R08,,Cleared
+PA-0099,Therapy,R05,,Cleared
+PA-0100,Imaging,R08,R08,Open
+PA-0101,Therapy,,,Stable
+PA-0102,Equipment,R09,,Cleared
+PA-0103,Imaging,,,Stable
+PA-0104,Therapy,R07,R07,Open
+PA-0105,Imaging,R08,,Cleared
+PA-0106,Therapy,,,Stable
+PA-0107,Equipment,,,Stable
+PA-0108,Imaging,,,Stable
+PA-0109,Therapy,,,Stable
+PA-0110,Imaging,R05 R08,,Cleared
+PA-0111,Therapy,R01,,Cleared
+PA-0112,Equipment,,,Stable
+PA-0113,Imaging,,,Stable
+PA-0114,Therapy,R10,,Cleared
+PA-0115,Imaging,R03 R05 R08,,Cleared
+PA-0116,Therapy,R06,R06,Open
+PA-0117,Equipment,R07,,Cleared
+PA-0118,Imaging,,,Stable
+PA-0119,Therapy,R09,,Cleared
+PA-0120,Imaging,R08,R08,Open
+PA-0121,Therapy,R05,,Cleared
+PA-0122,Equipment,,,Stable
+PA-0123,Imaging,R02,,Cleared
+PA-0124,Therapy,R04,R04,Open
+PA-0125,Imaging,R08,,Cleared
+PA-0126,Therapy,,,Stable
+PA-0127,Equipment,,,Stable
+PA-0128,Imaging,,,Stable
+PA-0129,Therapy,,,Stable
+PA-0130,Imaging,R07 R08,,Cleared
+PA-0131,Therapy,,,Stable
+PA-0132,Equipment,R05,R05,Open
+PA-0133,Imaging,R08 R10,,Cleared
+PA-0134,Therapy,,,Stable
+PA-0135,Imaging,R08,,Cleared
+PA-0136,Therapy,R09,R09,Open
+PA-0137,Equipment,,,Stable
+PA-0138,Imaging,R03 R05 R09,,Cleared
+PA-0139,Therapy,,,Stable
+PA-0140,Imaging,R08,R08,Open
+PA-0141,Therapy,,,Stable
+PA-0142,Equipment,,,Stable
+PA-0143,Imaging,R05 R07,,Cleared
+PA-0144,Therapy,,,Stable
+PA-0145,Imaging,R06 R08,,Cleared
+PA-0146,Therapy,,,Stable
+PA-0147,Equipment,,,Stable
+PA-0148,Imaging,R01,R01,Open
+PA-0149,Therapy,,,Stable
+PA-0150,Imaging,R08,,Cleared
+PA-0151,Therapy,,,Stable
+PA-0152,Equipment,R10,R10,Open
+PA-0153,Imaging,R09,,Cleared
+PA-0154,Therapy,R05,,Cleared
+PA-0155,Imaging,R04 R08,,Cleared
+PA-0156,Therapy,R07,R07,Open
+PA-0157,Equipment,,,Stable
+PA-0158,Imaging,,,Stable
+PA-0159,Therapy,,,Stable
+PA-0160,Imaging,R08,R08,Open
+PA-0161,Therapy,R03 R05 R09,,Cleared
+PA-0162,Equipment,,,Stable
+PA-0163,Imaging,,,Stable
+PA-0164,Therapy,R02,R02,Open
+PA-0165,Imaging,R05 R08,,Cleared
+PA-0166,Therapy,,,Stable
+PA-0167,Equipment,,,Stable
+PA-0168,Imaging,R08,R08,Open
+PA-0169,Therapy,R07,,Cleared
+PA-0170,Imaging,R08,,Cleared
+PA-0171,Therapy,R10,,Cleared
+PA-0172,Equipment,,,Stable
+PA-0173,Imaging,,,Stable
+PA-0174,Therapy,R06,,Cleared
+PA-0175,Imaging,R08,,Cleared
+PA-0176,Therapy,R05,R05,Open
+PA-0177,Equipment,,,Stable
+PA-0178,Imaging,,,Stable
+PA-0179,Therapy,,,Stable
+PA-0180,Imaging,R08,R08,Open
+PA-0181,Therapy,,,Stable
+PA-0182,Equipment,R07,,Cleared
+PA-0183,Imaging,,,Stable
+PA-0184,Therapy,R03 R05 R09,R03 R05 R09,Open
+PA-0185,Imaging,R01 R08,,Cleared
+PA-0186,Therapy,R04,,Cleared
+PA-0187,Equipment,R05 R09,,Cleared
+PA-0188,Imaging,,,Stable
+PA-0189,Therapy,,,Stable
+PA-0190,Imaging,R08 R10,,Cleared
+PA-0191,Therapy,,,Stable
+PA-0192,Equipment,,,Stable
+PA-0193,Imaging,,,Stable
+PA-0194,Therapy,,,Stable
+PA-0195,Imaging,R07 R08,,Cleared
+PA-0196,Therapy,,,Stable
+PA-0197,Equipment,,,Stable
+PA-0198,Imaging,R05,,Cleared
+PA-0199,Therapy,,,Stable
+PA-0200,Imaging,R08,R08,Open
+PA-0201,Therapy,,,Stable
+PA-0202,Equipment,,,Stable
+PA-0203,Imaging,R06 R08,,Cleared
+PA-0204,Therapy,R09,R09,Open
+PA-0205,Imaging,R02 R08,,Cleared
+PA-0206,Therapy,,,Stable
+PA-0207,Equipment,R03 R05 R09,,Cleared
+PA-0208,Imaging,R07,R07,Open
+PA-0209,Therapy,R05 R10,,Cleared
+PA-0210,Imaging,R08,,Cleared
+PA-0211,Therapy,,,Stable
+PA-0212,Equipment,,,Stable
+PA-0213,Imaging,,,Stable
+PA-0214,Therapy,,,Stable
+PA-0215,Imaging,R08,,Cleared
+PA-0216,Therapy,,,Stable
+PA-0217,Equipment,R04,,Cleared
+PA-0218,Imaging,,,Stable
+PA-0219,Therapy,,,Stable
+PA-0220,Imaging,R05 R08,R05 R08,Open
+PA-0221,Therapy,R07 R09,,Cleared
+PA-0222,Equipment,R01,,Cleared
+PA-0223,Imaging,,,Stable
+PA-0224,Therapy,,,Stable
+PA-0225,Imaging,R08,,Cleared
+PA-0226,Therapy,,,Stable
+PA-0227,Equipment,,,Stable
+PA-0228,Imaging,R10,R10,Open
+PA-0229,Therapy,,,Stable
+PA-0230,Imaging,R03 R05 R08,,Cleared
+PA-0231,Therapy,R05,,Cleared
+PA-0232,Equipment,R06,R06,Open
+PA-0233,Imaging,,,Stable
+PA-0234,Therapy,R07,,Cleared
+PA-0235,Imaging,R08,,Cleared
+PA-0236,Therapy,,,Stable
+PA-0237,Equipment,,,Stable
+PA-0238,Imaging,R08,,Cleared
+PA-0239,Therapy,,,Stable
+PA-0240,Imaging,R08,R08,Open
+PA-0241,Therapy,,,Stable
+PA-0242,Equipment,R05,,Cleared
+PA-0243,Imaging,,,Stable
+PA-0244,Therapy,,,Stable
+PA-0245,Imaging,R08,,Cleared
+PA-0246,Therapy,R02,,Cleared
+PA-0247,Equipment,R07 R10,,Cleared
+PA-0248,Imaging,R04,R04,Open
+PA-0249,Therapy,,,Stable
+PA-0250,Imaging,R08,,Cleared
+PA-0251,Therapy,,,Stable
+PA-0252,Equipment,,,Stable
+PA-0253,Imaging,R03 R05 R09,,Cleared
+PA-0254,Therapy,,,Stable
+PA-0255,Imaging,R08,,Cleared
+PA-0256,Therapy,,,Stable
+PA-0257,Equipment,,,Stable
+PA-0258,Imaging,,,Stable
+PA-0259,Therapy,R01,,Cleared
+PA-0260,Imaging,R07 R08,R07 R08,Open
+PA-0261,Therapy,R06,,Cleared
+PA-0262,Equipment,,,Stable
+PA-0263,Imaging,,,Stable
+PA-0264,Therapy,R05,R05,Open
+PA-0265,Imaging,R08,,Cleared
+PA-0266,Therapy,R10,,Cleared
+PA-0267,Equipment,,,Stable
+PA-0268,Imaging,,,Stable
+PA-0269,Therapy,,,Stable
+PA-0270,Imaging,R08,,Cleared
+PA-0271,Therapy,,,Stable
+PA-0272,Equipment,R09,R09,Open
+PA-0273,Imaging,R07 R08,,Cleared
+PA-0274,Therapy,,,Stable
+PA-0275,Imaging,R05 R08,,Cleared
+PA-0276,Therapy,R03 R05 R09,R03 R05 R09,Open
+PA-0277,Equipment,,,Stable
+PA-0278,Imaging,,,Stable
+PA-0279,Therapy,R04,,Cleared
+PA-0280,Imaging,R08,R08,Open
+PA-0281,Therapy,,,Stable
+PA-0282,Equipment,,,Stable
+PA-0283,Imaging,,,Stable
+PA-0284,Therapy,,,Stable
+PA-0285,Imaging,R08 R10,,Cleared
+PA-0286,Therapy,R05 R07,,Cleared
+PA-0287,Equipment,R02,,Cleared
+PA-0288,Imaging,,,Stable
+PA-0289,Therapy,R09,,Cleared
+PA-0290,Imaging,R06 R08,,Cleared
+PA-0291,Therapy,,,Stable
+PA-0292,Equipment,,,Stable
+PA-0293,Imaging,,,Stable
+PA-0294,Therapy,,,Stable
+PA-0295,Imaging,R08,,Cleared
+PA-0296,Therapy,R01,R01,Open
+PA-0297,Equipment,R05,,Cleared
+PA-0298,Imaging,,,Stable
+PA-0299,Therapy,R03 R05 R07 R09,,Cleared
+PA-0300,Imaging,R08,R08,Open
+PA-0301,Therapy,,,Stable
+PA-0302,Equipment,,,Stable
+PA-0303,Imaging,,,Stable
+PA-0304,Therapy,R10,R10,Open
+PA-0305,Imaging,R08,,Cleared
+PA-0306,Therapy,R09,,Cleared
+PA-0307,Equipment,,,Stable
+PA-0308,Imaging,R05 R08,R05 R08,Open
+PA-0309,Therapy,,,Stable
+PA-0310,Imaging,R04 R08,,Cleared
+PA-0311,Therapy,,,Stable
+PA-0312,Equipment,R07,R07,Open
+PA-0313,Imaging,,,Stable
+PA-0314,Therapy,,,Stable
+PA-0315,Imaging,R08,,Cleared
+PA-0316,Therapy,,,Stable
+PA-0317,Equipment,,,Stable
+PA-0318,Imaging,,,Stable
+PA-0319,Therapy,R05 R06,,Cleared
+PA-0320,Imaging,R08,R08,Open
+PA-0321,Therapy,,,Stable
+PA-0322,Equipment,R03 R05 R09,,Cleared
+PA-0323,Imaging,R09 R10,,Cleared
+PA-0324,Therapy,,,Stable
+PA-0325,Imaging,R07 R08,,Cleared
+PA-0326,Therapy,,,Stable
+PA-0327,Equipment,,,Stable
+PA-0328,Imaging,R02,R02,Open
+PA-0329,Therapy,,,Stable
+PA-0330,Imaging,R05 R08,,Cleared
+PA-0331,Therapy,,,Stable
+PA-0332,Equipment,,,Stable
+PA-0333,Imaging,R01,,Cleared
+PA-0334,Therapy,,,Stable
+PA-0335,Imaging,R08,,Cleared
+PA-0336,Therapy,,,Stable
+PA-0337,Equipment,,,Stable
+PA-0338,Imaging,R07,,Cleared
+PA-0339,Therapy,,,Stable
+PA-0340,Imaging,R08,R08,Open
+PA-0341,Therapy,R04,,Cleared
+PA-0342,Equipment,R10,,Cleared
+PA-0343,Imaging,R08,,Cleared
+PA-0344,Therapy,,,Stable
+PA-0345,Imaging,R03 R05 R08,,Cleared
+PA-0346,Therapy,,,Stable
+PA-0347,Equipment,,,Stable
+PA-0348,Imaging,R06,R06,Open
+PA-0349,Therapy,,,Stable
+PA-0350,Imaging,R08,,Cleared
+PA-0351,Therapy,R07,,Cleared
+PA-0352,Equipment,R05,R05,Open
+PA-0353,Imaging,,,Stable
+PA-0354,Therapy,,,Stable
+PA-0355,Imaging,R08,,Cleared
+PA-0356,Therapy,,,Stable
+PA-0357,Equipment,R09,,Cleared
+PA-0358,Imaging,,,Stable
+PA-0359,Therapy,,,Stable
+PA-0360,Imaging,R08,R08,Open
+PA-0361,Therapy,R10,,Cleared
+PA-0362,Equipment,,,Stable
+PA-0363,Imaging,R05,,Cleared
+PA-0364,Therapy,R07,R07,Open
+PA-0365,Imaging,R08,,Cleared
+PA-0366,Therapy,,,Stable
+PA-0367,Equipment,,,Stable
+PA-0368,Imaging,R03 R05 R09,R03 R05 R09,Open
+PA-0369,Therapy,R02,,Cleared
+PA-0370,Imaging,R01 R08,,Cleared
+PA-0371,Therapy,,,Stable
+PA-0372,Equipment,R04,R04,Open
+PA-0373,Imaging,,,Stable
+PA-0374,Therapy,R05 R09,,Cleared
+PA-0375,Imaging,R08,,Cleared
+PA-0376,Therapy,,,Stable
+PA-0377,Equipment,R06 R07,,Cleared
+PA-0378,Imaging,R08,,Cleared
+PA-0379,Therapy,,,Stable
+PA-0380,Imaging,R08 R10,R08 R10,Open
+PA-0381,Therapy,,,Stable
+PA-0382,Equipment,,,Stable
+PA-0383,Imaging,,,Stable
+PA-0384,Therapy,,,Stable
+PA-0385,Imaging,R05 R08,,Cleared
+PA-0386,Therapy,,,Stable
+PA-0387,Equipment,,,Stable
+PA-0388,Imaging,,,Stable
+PA-0389,Therapy,,,Stable
+PA-0390,Imaging,R07 R08,,Cleared
+PA-0391,Therapy,R03 R05 R09,,Cleared
+PA-0392,Equipment,,,Stable
+PA-0393,Imaging,,,Stable
+PA-0394,Therapy,,,Stable
+PA-0395,Imaging,R08,,Cleared
+PA-0396,Therapy,R05,R05,Open
+PA-0397,Equipment,,,Stable
+PA-0398,Imaging,,,Stable
+PA-0399,Therapy,R10,,Cleared
+PA-0400,Imaging,R08,R08,Open
+PA-0401,Therapy,,,Stable
+PA-0402,Equipment,,,Stable
+PA-0403,Imaging,R04,,Cleared
+PA-0404,Therapy,,,Stable
+PA-0405,Imaging,R08,,Cleared
+PA-0406,Therapy,R06,,Cleared
+PA-0407,Equipment,R01 R05,,Cleared
+PA-0408,Imaging,R09,R09,Open
+PA-0409,Therapy,,,Stable
+PA-0410,Imaging,R02 R08,,Cleared
+PA-0411,Therapy,,,Stable
+PA-0412,Equipment,,,Stable
+PA-0413,Imaging,R08,,Cleared
+PA-0414,Therapy,R03 R05 R09,,Cleared
+PA-0415,Imaging,R08,,Cleared
+PA-0416,Therapy,R07,R07,Open
+PA-0417,Equipment,,,Stable
+PA-0418,Imaging,R05 R10,,Cleared
+PA-0419,Therapy,,,Stable
+PA-0420,Imaging,R08,R08,Open
+PA-0421,Therapy,,,Stable
+PA-0422,Equipment,,,Stable
+PA-0423,Imaging,,,Stable
+PA-0424,Therapy,,,Stable
+PA-0425,Imaging,R08,,Cleared
+PA-0426,Therapy,,,Stable
+PA-0427,Equipment,,,Stable
+PA-0428,Imaging,,,Stable
+PA-0429,Therapy,R05 R07,,Cleared
+PA-0430,Imaging,R08,,Cleared
+PA-0431,Therapy,,,Stable
+PA-0432,Equipment,,,Stable
+PA-0433,Imaging,,,Stable
+PA-0434,Therapy,R04,,Cleared
+PA-0435,Imaging,R06 R08,,Cleared
+PA-0436,Therapy,,,Stable
+PA-0437,Equipment,R03 R05 R09 R10,,Cleared
+PA-0438,Imaging,,,Stable
+PA-0439,Therapy,,,Stable
+PA-0440,Imaging,R05 R08,R05 R08,Open
+PA-0441,Therapy,,,Stable
+PA-0442,Equipment,R07 R09,,Cleared
+PA-0443,Imaging,,,Stable
+PA-0444,Therapy,R01,R01,Open
+PA-0445,Imaging,R08,,Cleared
+PA-0446,Therapy,,,Stable
+PA-0447,Equipment,,,Stable
+PA-0448,Imaging,R08,R08,Open
+PA-0449,Therapy,,,Stable
+PA-0450,Imaging,R08,,Cleared
+PA-0451,Therapy,R02 R05,,Cleared
+PA-0452,Equipment,,,Stable
+PA-0453,Imaging,,,Stable
+PA-0454,Therapy,,,Stable
+PA-0455,Imaging,R07 R08,,Cleared
+PA-0456,Therapy,R10,R10,Open
+PA-0457,Equipment,,,Stable
+PA-0458,Imaging,,,Stable
+PA-0459,Therapy,R09,,Cleared
+PA-0460,Imaging,R03 R05 R08,R03 R05 R08,Open
+PA-0461,Therapy,,,Stable
+PA-0462,Equipment,R05,,Cleared
+PA-0463,Imaging,,,Stable
+PA-0464,Therapy,R06,R06,Open
+PA-0465,Imaging,R04 R08,,Cleared
+PA-0466,Therapy,,,Stable
+PA-0467,Equipment,,,Stable
+PA-0468,Imaging,R07,R07,Open
+PA-0469,Therapy,,,Stable
+PA-0470,Imaging,R08,,Cleared
+PA-0471,Therapy,,,Stable
+PA-0472,Equipment,,,Stable
+PA-0473,Imaging,R05,,Cleared
+PA-0474,Therapy,,,Stable
+PA-0475,Imaging,R08 R10,,Cleared
+PA-0476,Therapy,R09,R09,Open
+PA-0477,Equipment,,,Stable
+PA-0478,Imaging,,,Stable
+PA-0479,Therapy,,,Stable
+PA-0480,Imaging,R08,R08,Open
+PA-0481,Therapy,R01 R07,,Cleared
+PA-0482,Equipment,,,Stable
+PA-0483,Imaging,R03 R05 R08,,Cleared
+PA-0484,Therapy,R05,R05,Open
+PA-0485,Imaging,R08,,Cleared
+PA-0486,Therapy,,,Stable
+PA-0487,Equipment,,,Stable
+PA-0488,Imaging,,,Stable
+PA-0489,Therapy,,,Stable
+PA-0490,Imaging,R08,,Cleared
+PA-0491,Therapy,,,Stable
+PA-0492,Equipment,R02,R02,Open
+PA-0493,Imaging,R06 R09,,Cleared
+PA-0494,Therapy,R07 R10,,Cleared
+PA-0495,Imaging,R05 R08,,Cleared
+PA-0496,Therapy,R04,R04,Open
+PA-0497,Equipment,,,Stable
+PA-0498,Imaging,,,Stable
+PA-0499,Therapy,,,Stable
+PA-0500,Imaging,R08,R08,Open
+PA-0501,Therapy,,,Stable
+PA-0502,Equipment,,,Stable
+PA-0503,Imaging,,,Stable
+PA-0504,Therapy,,,Stable
+PA-0505,Imaging,R08,,Cleared
+PA-0506,Therapy,R03 R05 R09,,Cleared
+PA-0507,Equipment,R07,,Cleared
+PA-0508,Imaging,,,Stable
+PA-0509,Therapy,,,Stable
+PA-0510,Imaging,R08,,Cleared
+PA-0511,Therapy,,,Stable
+PA-0512,Equipment,,,Stable
+PA-0513,Imaging,R10,,Cleared
+PA-0514,Therapy,,,Stable
+PA-0515,Imaging,R08,,Cleared
+PA-0516,Therapy,,,Stable
+PA-0517,Equipment,R05,,Cleared
+PA-0518,Imaging,R01 R08,,Cleared
+PA-0519,Therapy,,,Stable
+PA-0520,Imaging,R07 R08,R07 R08,Open
+PA-0521,Therapy,,,Stable
+PA-0522,Equipment,R06,,Cleared
+PA-0523,Imaging,,,Stable
+PA-0524,Therapy,,,Stable
+PA-0525,Imaging,R08,,Cleared
+PA-0526,Therapy,,,Stable
+PA-0527,Equipment,R04 R09,,Cleared
+PA-0528,Imaging,R05,R05,Open
+PA-0529,Therapy,R03 R05 R09,,Cleared
+PA-0530,Imaging,R08,,Cleared
+PA-0531,Therapy,,,Stable
+PA-0532,Equipment,R10,R10,Open
+PA-0533,Imaging,R02 R07,,Cleared
+PA-0534,Therapy,,,Stable
+PA-0535,Imaging,R08,,Cleared
+PA-0536,Therapy,,,Stable
+PA-0537,Equipment,,,Stable
+PA-0538,Imaging,,,Stable
+PA-0539,Therapy,R05,,Cleared
+PA-0540,Imaging,R08,R08,Open
+PA-0541,Therapy,,,Stable
+PA-0542,Equipment,,,Stable
+PA-0543,Imaging,,,Stable
+PA-0544,Therapy,R09,R09,Open
+PA-0545,Imaging,R08,,Cleared
+PA-0546,Therapy,R07,,Cleared
+PA-0547,Equipment,,,Stable
+PA-0548,Imaging,,,Stable
+PA-0549,Therapy,,,Stable
+PA-0550,Imaging,R05 R08,,Cleared
+PA-0551,Therapy,R06 R10,,Cleared
+PA-0552,Equipment,R03 R05 R09,R03 R05 R09,Open
+PA-0553,Imaging,R08,,Cleared
+PA-0554,Therapy,,,Stable
+PA-0555,Imaging,R01 R08,,Cleared
+PA-0556,Therapy,,,Stable
+PA-0557,Equipment,,,Stable
+PA-0558,Imaging,R04,,Cleared
+PA-0559,Therapy,R07,,Cleared
+PA-0560,Imaging,R08,R08,Open
+PA-0561,Therapy,R05 R09,,Cleared
+PA-0562,Equipment,,,Stable
+PA-0563,Imaging,,,Stable
+PA-0564,Therapy,,,Stable
+PA-0565,Imaging,R08,,Cleared
+PA-0566,Therapy,,,Stable
+PA-0567,Equipment,,,Stable
+PA-0568,Imaging,,,Stable
+PA-0569,Therapy,,,Stable
+PA-0570,Imaging,R08 R10,,Cleared
+PA-0571,Therapy,,,Stable
+PA-0572,Equipment,R05 R07,R05 R07,Open
+PA-0573,Imaging,,,Stable
+PA-0574,Therapy,R02,,Cleared
+PA-0575,Imaging,R03 R05 R08,,Cleared
+PA-0576,Therapy,,,Stable
+PA-0577,Equipment,,,Stable
+PA-0578,Imaging,R09,,Cleared
+PA-0579,Therapy,,,Stable
+PA-0580,Imaging,R06 R08,R06 R08,Open
+PA-0581,Therapy,,,Stable
+PA-0582,Equipment,,,Stable
+PA-0583,Imaging,R05,,Cleared
+PA-0584,Therapy,,,Stable
+PA-0585,Imaging,R07 R08,,Cleared
+PA-0586,Therapy,,,Stable
+PA-0587,Equipment,,,Stable
+PA-0588,Imaging,R08,R08,Open
+PA-0589,Therapy,R04 R10,,Cleared
+PA-0590,Imaging,R08,,Cleared
+PA-0591,Therapy,,,Stable
+PA-0592,Equipment,R01,R01,Open
+PA-0593,Imaging,,,Stable
+PA-0594,Therapy,R05,,Cleared
+PA-0595,Imaging,R08,,Cleared
+PA-0596,Therapy,,,Stable
+PA-0597,Equipment,,,Stable
+PA-0598,Imaging,R03 R05 R07 R09,,Cleared
+PA-0599,Therapy,,,Stable
+PA-0600,Imaging,R08,R08,Open

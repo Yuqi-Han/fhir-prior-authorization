@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Prior authorization | Intake review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f6f6;
+      color: #152f40;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    header {
+      background: #103447;
+      color: white;
+      padding: 21px 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header b,
+    .tag {
+      letter-spacing: 1.7px;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    .tag {
+      color: #19766e;
+    }
+    header span {
+      color: #9de1d3;
+    }
+    main {
+      width: 90%;
+      max-width: 1240px;
+      margin: 32px auto;
+    }
+    h1 {
+      font-size: clamp(27px, 4vw, 42px);
+      line-height: 1.2;
+      margin: 7px 0;
+      letter-spacing: -1.3px;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0 0 6px;
+    }
+    p {
+      margin: 5px 0 14px;
+      color: #496273;
+    }
+    .row,
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .grid,
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 18px 0;
+    }
+    .metrics {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    article {
+      background: white;
+      border: 1px solid #dbe4e6;
+      border-radius: 13px;
+      padding: 22px;
+      min-width: 0;
+    }
+    strong {
+      display: block;
+      font-size: 34px;
+      letter-spacing: -1px;
+    }
+    small {
+      color: #506b79;
+    }
+    button,
+    select,
+    input,
+    a {
+      font: inherit;
+      border: 1px solid #c7d7dd;
+      border-radius: 7px;
+      padding: 8px 11px;
+      color: #164458;
+      background: white;
+      text-decoration: none;
+      cursor: pointer;
+      max-width: 100%;
+    }
+    button:hover,
+    a:hover,
+    button[aria-pressed="true"] {
+      background: #e5f6f0;
+      border-color: #148573;
+    }
+    .track {
+      background: #e9eff0;
+      border-radius: 5px;
+      overflow: hidden;
+      height: 16px;
+      margin: 7px 0 18px;
+      display: flex;
+    }
+    i {
+      display: block;
+      background: #178477;
+      height: 100%;
+    }
+    .amber {
+      background: #d68135;
+    }
+    .issue {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 30px;
+      align-items: center;
+      text-align: left;
+      gap: 10px;
+      padding: 5px 7px;
+      border-color: transparent;
+      font-size: 14px;
+    }
+    .issue i {
+      height: 9px;
+      border-radius: 2px;
+    }
+    .issue b {
+      text-align: right;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      text-align: left;
+      font-size: 14px;
+    }
+    td,
+    th {
+      padding: 10px;
+      border-bottom: 1px solid #e4eaeb;
+    }
+    th {
+      color: #506b79;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+    td button {
+      font-size: 13px;
+      padding: 4px 9px;
+    }
+    dialog {
+      max-width: min(94%, 550px);
+      border: none;
+      border-radius: 14px;
+      color: inherit;
+      padding: 26px;
+    }
+    dialog::backdrop {
+      background: #12354888;
+    }
+    @media (max-width: 780px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      article {
+        padding: 14px;
+      }
+      header {
+        font-size: 12px;
+      }
+      main {
+        margin: 20px auto;
+      }
+      .issue {
+        grid-template-columns: 2fr 1fr 22px;
+      }
+    }
+  </style>
+  <header>
+    <b>Health data &nbsp; / &nbsp; Interoperability</b
+    ><span>● &nbsp;Synthetic data only</span>
+  </header>
+  <main>
+    <div class="row">
+      <div>
+        <div class="tag">FHIR R4 &nbsp; / &nbsp; Intake quality</div>
+        <h1>Prior authorization review</h1>
+        <p>
+          Compare original submissions with a simulated second delivery.
+          Readiness covers data checks only.
+        </p>
+      </div>
+      <label
+        >Service &nbsp;<select id="service">
+          <option>All services</option>
+          <option>Imaging</option>
+          <option>Therapy</option>
+          <option>Equipment</option>
+        </select></label
+      >
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div class="grid">
+      <article>
+        <h2>Ready for review</h2>
+        <p>Share passing all ten checks</p>
+        <div id="chart"></div>
+        <hr style="border: 1px solid #edf1f2" />
+        <p id="story"></p>
+        <small
+          >Each request counts once. A cleared flag does not indicate
+          authorization or payment.</small
+        >
+      </article>
+      <article>
+        <h2>Unresolved findings</h2>
+        <p>Select a rule to filter the queue. Findings can overlap.</p>
+        <div id="issues"></div>
+      </article>
+    </div>
+    <article>
+      <div class="row">
+        <h2>Request history</h2>
+        <div class="row">
+          <input
+            id="search"
+            aria-label="Search request"
+            placeholder="Search PA-0020"
+            size="16"
+          /><select id="status" aria-label="Outcome">
+            <option>Open</option>
+            <option>Cleared</option>
+            <option>Stable</option>
+            <option>All outcomes</option></select
+          ><button id="reset">Reset</button>
+        </div>
+      </div>
+      <p id="summary" aria-live="polite"></p>
+      <div style="overflow: auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th>Service</th>
+              <th>First pass</th>
+              <th>Replay</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top: 14px">
+        <button id="prev">Previous</button><small id="page"></small
+        ><button id="next">Next</button>
+      </div>
+    </article>
+    <div class="row" style="margin: 24px 0">
+      <small
+        >Independent simulation · No clinical decisions · Full dataset
+        exports</small
+      >
+      <div class="row">
+        <a id="cases">Requests CSV</a><a id="rules">Rule catalog CSV</a>
+      </div>
+    </div>
+  </main>
+  <dialog id="detail">
+    <form method="dialog"><button style="float: right">Close</button></form>
+    <div id="audit"></div>
+  </dialog>
+  <script>
+    const [data, rules] = __DATA__,
+      $ = (s) => document.getElementById(s);
+    let selected = "",
+      page = 0;
+    function draw() {
+      const d = data.filter(
+        (r) =>
+          $("service").selectedIndex === 0 || r.service === $("service").value,
+      );
+      const n = d.length,
+        held = d.filter((r) => r.initial).length,
+        open = d.filter((r) => r.replay).length;
+      $("metrics").innerHTML = [
+        ["Requests", n, "Two deliveries"],
+        ["Initial holds", held, "Unique requests"],
+        ["Cleared", held - open, "On replay"],
+        ["Still open", open, "Requires follow-up"],
+      ]
+        .map(
+          ([a, b, c]) =>
+            "<article>" +
+            a +
+            "<strong>" +
+            b +
+            "</strong><small>" +
+            c +
+            "</small></article>",
+        )
+        .join("");
+      $("chart").innerHTML = [
+        ["Initial", held],
+        ["Replay", open],
+      ]
+        .map(
+          ([a, v]) =>
+            '<div class="row">' +
+            a +
+            "<b>" +
+            (n - v) +
+            " / " +
+            n +
+            " · " +
+            (100 - (100 * v) / n).toFixed(1) +
+            '%</b></div><div class="track"><i style="width:' +
+            (100 - (100 * v) / n) +
+            '%"></i><i class="amber" style="flex:1"></i></div>',
+        )
+        .join("");
+      const counts = Object.keys(rules)
+        .map((k) => [k, d.filter((r) => r.replay.includes(k)).length])
+        .sort((a, b) => b[1] - a[1]);
+      const [top, hits] = counts[0];
+      $("story").textContent =
+        "Readiness rose by " +
+        ((100 * (held - open)) / n).toFixed(1) +
+        " percentage points. " +
+        rules[top][0] +
+        " affected " +
+        hits +
+        " of " +
+        open +
+        " open requests. Start with " +
+        rules[top][1].toLowerCase() +
+        ".";
+      $("issues").innerHTML = counts
+        .map(
+          ([k, v]) =>
+            '<button class="issue" data-rule="' +
+            k +
+            '" aria-pressed="' +
+            (k === selected) +
+            '">' +
+            rules[k][0] +
+            '<i style="width:' +
+            (100 * v) / hits +
+            '%"></i><b>' +
+            v +
+            "</b></button>",
+        )
+        .join("");
+      const list = d.filter(
+        (r) =>
+          (!selected || r.replay.includes(selected)) &&
+          ($("status").selectedIndex === 3 || r.result === $("status").value) &&
+          r.id.includes($("search").value.trim().toUpperCase()),
+      );
+      $("summary").textContent =
+        list.length +
+        (list.length === 1 ? " request" : " requests") +
+        (selected ? " · " + rules[selected][0] : "") +
+        " · Select a request ID for follow-up.";
+      $("rows").innerHTML = list
+        .slice(page * 8, page * 8 + 8)
+        .map(
+          (r) =>
+            '<tr><td><button data-id="' +
+            r.id +
+            '">' +
+            r.id +
+            "</button></td><td>" +
+            r.service +
+            "</td><td>" +
+            (r.initial || "Pass") +
+            "</td><td>" +
+            (r.replay || "Pass") +
+            "</td><td>" +
+            r.result +
+            "</td></tr>",
+        )
+        .join("");
+      $("prev").disabled = !page;
+      $("next").disabled = (page + 1) * 8 >= list.length;
+      $("page").textContent = list.length
+        ? "Page " + (page + 1) + " of " + Math.ceil(list.length / 8)
+        : "No matches";
+    }
+    function refresh() {
+      page = 0;
+      draw();
+    }
+    $("prev").onclick = () => {
+      page--;
+      draw();
+    };
+    $("next").onclick = () => {
+      page++;
+      draw();
+    };
+    $("issues").onclick = (e) => {
+      const k = e.target.closest("button")?.dataset.rule;
+      if (k) {
+        selected = selected === k ? "" : k;
+        $("status").selectedIndex = 0;
+        $("search").value = "";
+        refresh();
+      }
+    };
+    $("service").onchange = $("status").onchange = () => {
+      selected = "";
+      refresh();
+    };
+    $("search").oninput = refresh;
+    $("reset").onclick = () => {
+      selected = "";
+      $("search").value = "";
+      $("service").selectedIndex = $("status").selectedIndex = 0;
+      refresh();
+    };
+    $("rows").onclick = (e) => {
+      const r = data.find((r) => r.id === e.target.dataset.id);
+      if (!r) return;
+      $("audit").innerHTML =
+        "<h2>" +
+        r.id +
+        "</h2><p>" +
+        r.service +
+        " · " +
+        r.result +
+        "</p>" +
+        (r.initial
+          ? r.initial
+              .split(" ")
+              .map(
+                (k) =>
+                  "<b>" +
+                  k +
+                  " · " +
+                  rules[k][0] +
+                  "</b><p>" +
+                  (r.replay.includes(k)
+                    ? rules[k][1] + " — " + rules[k][2]
+                    : "Cleared on second delivery.") +
+                  "</p>",
+              )
+              .join("")
+          : "Passed both deliveries.");
+      $("detail").showModal();
+    };
+    for (const [id, records, name] of [
+      ["cases", data, "comparison"],
+      [
+        "rules",
+        Object.entries(rules).map(([code, [issue, owner, action]]) => ({
+          code,
+          issue,
+          owner,
+          action,
+        })),
+        "rules",
+      ],
+    ]) {
+      const csv = [Object.keys(records[0]), ...records.map(Object.values)]
+        .map((row) =>
+          row.map((s) => '"' + s.replaceAll('"', '""') + '"').join(","),
+        )
+        .join("\r\n");
+      $(id).href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      $(id).download = name + ".csv";
+    }
+    draw();
+  </script>
+</html>

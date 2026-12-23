@@ -1,0 +1,128 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "id": "PA-0017",
+  "entry": [
+    {
+      "fullUrl": "https://demo.invalid/fhir/Claim/PA-0017",
+      "resource": {
+        "resourceType": "Claim",
+        "id": "PA-0017",
+        "status": "active",
+        "use": "preauthorization",
+        "type": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/claim-type",
+              "code": "professional"
+            }
+          ]
+        },
+        "patient": {
+          "reference": "Patient/PA-0017"
+        },
+        "created": "2026-06-01",
+        "provider": {
+          "reference": "Organization/clinic"
+        },
+        "priority": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/processpriority",
+              "code": "normal"
+            }
+          ]
+        },
+        "insurance": [
+          {
+            "sequence": 1,
+            "focal": true,
+            "coverage": {
+              "reference": "Coverage/PA-0017"
+            }
+          }
+        ],
+        "supportingInfo": [
+          {
+            "sequence": 1,
+            "category": {
+              "text": "Demo evidence"
+            },
+            "valueReference": {
+              "reference": "DocumentReference/PA-0017"
+            }
+          }
+        ],
+        "item": [
+          {
+            "sequence": 1,
+            "servicedDate": "2026-06-15",
+            "productOrService": {
+              "text": "Equipment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://demo.invalid/fhir/Patient/PA-0017",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "PA-0017"
+      }
+    },
+    {
+      "fullUrl": "https://demo.invalid/fhir/Coverage/PA-0017",
+      "resource": {
+        "resourceType": "Coverage",
+        "id": "PA-0017",
+        "status": "active",
+        "beneficiary": {
+          "reference": "Patient/PA-0017"
+        },
+        "period": {
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "payor": [
+          {
+            "reference": "Organization/plan"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://demo.invalid/fhir/DocumentReference/PA-0017",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "PA-0017",
+        "status": "current",
+        "subject": {
+          "reference": "Patient/other"
+        },
+        "content": [
+          {
+            "attachment": {
+              "url": "https://example.invalid/PA-0017",
+              "title": "Demo evidence"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://demo.invalid/fhir/Organization/clinic",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "clinic"
+      }
+    },
+    {
+      "fullUrl": "https://demo.invalid/fhir/Organization/plan",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "plan"
+      }
+    }
+  ]
+}

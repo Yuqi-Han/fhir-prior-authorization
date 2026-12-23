@@ -1,0 +1,11 @@
+code,issue,owner,action
+R01,Ambiguous resource ID,Interface team,Remove repeated entries and re-export.
+R02,Invalid request,Intake,Check active status and preauthorization use.
+R03,Patient unresolved,Registration,Reconcile the patient reference.
+R04,Coverage unresolved,Enrollment,Restore the focal coverage link.
+R05,Beneficiary mismatch,Enrollment,Verify the subscriber mapping at source.
+R06,Coverage inactive,Enrollment,Confirm coverage status with the source.
+R07,Service outside period,Enrollment,Verify coverage dates and service date.
+R08,Evidence missing,Provider office,Attach the requested document reference.
+R09,Evidence mismatch,Privacy review,Isolate the document and verify its subject.
+R10,Provider unresolved,Directory,Check the submitting organization ID.

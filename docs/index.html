@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Prior authorization | Intake review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f6f6;
+      color: #152f40;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    header {
+      background: #103447;
+      color: white;
+      padding: 21px 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header b,
+    .tag {
+      letter-spacing: 1.7px;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    .tag {
+      color: #19766e;
+    }
+    header span {
+      color: #9de1d3;
+    }
+    main {
+      width: 90%;
+      max-width: 1240px;
+      margin: 32px auto;
+    }
+    h1 {
+      font-size: clamp(27px, 4vw, 42px);
+      line-height: 1.2;
+      margin: 7px 0;
+      letter-spacing: -1.3px;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0 0 6px;
+    }
+    p {
+      margin: 5px 0 14px;
+      color: #496273;
+    }
+    .row,
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .grid,
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 18px 0;
+    }
+    .metrics {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    article {
+      background: white;
+      border: 1px solid #dbe4e6;
+      border-radius: 13px;
+      padding: 22px;
+      min-width: 0;
+    }
+    strong {
+      display: block;
+      font-size: 34px;
+      letter-spacing: -1px;
+    }
+    small {
+      color: #506b79;
+    }
+    button,
+    select,
+    input,
+    a {
+      font: inherit;
+      border: 1px solid #c7d7dd;
+      border-radius: 7px;
+      padding: 8px 11px;
+      color: #164458;
+      background: white;
+      text-decoration: none;
+      cursor: pointer;
+      max-width: 100%;
+    }
+    button:hover,
+    a:hover,
+    button[aria-pressed="true"] {
+      background: #e5f6f0;
+      border-color: #148573;
+    }
+    .track {
+      background: #e9eff0;
+      border-radius: 5px;
+      overflow: hidden;
+      height: 16px;
+      margin: 7px 0 18px;
+      display: flex;
+    }
+    i {
+      display: block;
+      background: #178477;
+      height: 100%;
+    }
+    .amber {
+      background: #d68135;
+    }
+    .issue {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 30px;
+      align-items: center;
+      text-align: left;
+      gap: 10px;
+      padding: 5px 7px;
+      border-color: transparent;
+      font-size: 14px;
+    }
+    .issue i {
+      height: 9px;
+      border-radius: 2px;
+    }
+    .issue b {
+      text-align: right;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      text-align: left;
+      font-size: 14px;
+    }
+    td,
+    th {
+      padding: 10px;
+      border-bottom: 1px solid #e4eaeb;
+    }
+    th {
+      color: #506b79;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+    td button {
+      font-size: 13px;
+      padding: 4px 9px;
+    }
+    dialog {
+      max-width: min(94%, 550px);
+      border: none;
+      border-radius: 14px;
+      color: inherit;
+      padding: 26px;
+    }
+    dialog::backdrop {
+      background: #12354888;
+    }
+    @media (max-width: 780px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      article {
+        padding: 14px;
+      }
+      header {
+        font-size: 12px;
+      }
+      main {
+        margin: 20px auto;
+      }
+      .issue {
+        grid-template-columns: 2fr 1fr 22px;
+      }
+    }
+  </style>
+  <header>
+    <b>Health data &nbsp; / &nbsp; Interoperability</b
+    ><span>● &nbsp;Synthetic data only</span>
+  </header>
+  <main>
+    <div class="row">
+      <div>
+        <div class="tag">FHIR R4 &nbsp; / &nbsp; Intake quality</div>
+        <h1>Prior authorization review</h1>
+        <p>
+          Compare original submissions with a simulated second delivery.
+          Readiness covers data checks only.
+        </p>
+      </div>
+      <label
+        >Service &nbsp;<select id="service">
+          <option>All services</option>
+          <option>Imaging</option>
+          <option>Therapy</option>
+          <option>Equipment</option>
+        </select></label
+      >
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div class="grid">
+      <article>
+        <h2>Ready for review</h2>
+        <p>Share passing all ten checks</p>
+        <div id="chart"></div>
+        <hr style="border: 1px solid #edf1f2" />
+        <p id="story"></p>
+        <small
+          >Each request counts once. A cleared flag does not indicate
+          authorization or payment.</small
+        >
+      </article>
+      <article>
+        <h2>Unresolved findings</h2>
+        <p>Select a rule to filter the queue. Findings can overlap.</p>
+        <div id="issues"></div>
+      </article>
+    </div>
+    <article>
+      <div class="row">
+        <h2>Request history</h2>
+        <div class="row">
+          <input
+            id="search"
+            aria-label="Search request"
+            placeholder="Search PA-0020"
+            size="16"
+          /><select id="status" aria-label="Outcome">
+            <option>Open</option>
+            <option>Cleared</option>
+            <option>Stable</option>
+            <option>All outcomes</option></select
+          ><button id="reset">Reset</button>
+        </div>
+      </div>
+      <p id="summary" aria-live="polite"></p>
+      <div style="overflow: auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th>Service</th>
+              <th>First pass</th>
+              <th>Replay</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top: 14px">
+        <button id="prev">Previous</button><small id="page"></small
+        ><button id="next">Next</button>
+      </div>
+    </article>
+    <div class="row" style="margin: 24px 0">
+      <small
+        >Independent simulation · No clinical decisions · Full dataset
+        exports</small
+      >
+      <div class="row">
+        <a id="cases">Requests CSV</a><a id="rules">Rule catalog CSV</a>
+      </div>
+    </div>
+  </main>
+  <dialog id="detail">
+    <form method="dialog"><button style="float: right">Close</button></form>
+    <div id="audit"></div>
+  </dialog>
+  <script>
+    const [data, rules] = [[{"id": "PA-0001", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0002", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0003", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0004", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0005", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0006", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0007", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0008", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0009", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0010", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0011", "service": "Therapy", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0012", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0013", "service": "Imaging", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0014", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0015", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0016", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0017", "service": "Equipment", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0018", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0019", "service": "Therapy", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0020", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0021", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0022", "service": "Equipment", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0023", "service": "Imaging", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0024", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0025", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0026", "service": "Therapy", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0027", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0028", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0029", "service": "Therapy", "initial": "R06", "replay": "", "result": "Cleared"}, {"id": "PA-0030", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0031", "service": "Therapy", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0032", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0033", "service": "Imaging", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0034", "service": "Therapy", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0035", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0036", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0037", "service": "Equipment", "initial": "R01", "replay": "", "result": "Cleared"}, {"id": "PA-0038", "service": "Imaging", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0039", "service": "Therapy", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0040", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0041", "service": "Therapy", "initial": "R02", "replay": "", "result": "Cleared"}, {"id": "PA-0042", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0043", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0044", "service": "Therapy", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0045", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0046", "service": "Therapy", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0047", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0048", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0049", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0050", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0051", "service": "Therapy", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0052", "service": "Equipment", "initial": "R07", "replay": "R07", "result": "Open"}, {"id": "PA-0053", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0054", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0055", "service": "Imaging", "initial": "R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0056", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0057", "service": "Equipment", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0058", "service": "Imaging", "initial": "R06", "replay": "", "result": "Cleared"}, {"id": "PA-0059", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0060", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0061", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0062", "service": "Equipment", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0063", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0064", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0065", "service": "Imaging", "initial": "R07 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0066", "service": "Therapy", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0067", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0068", "service": "Imaging", "initial": "R09", "replay": "R09", "result": "Open"}, {"id": "PA-0069", "service": "Therapy", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0070", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0071", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0072", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0073", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0074", "service": "Therapy", "initial": "R01", "replay": "", "result": "Cleared"}, {"id": "PA-0075", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0076", "service": "Therapy", "initial": "R10", "replay": "R10", "result": "Open"}, {"id": "PA-0077", "service": "Equipment", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0078", "service": "Imaging", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0079", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0080", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0081", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0082", "service": "Equipment", "initial": "R02", "replay": "", "result": "Cleared"}, {"id": "PA-0083", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0084", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0085", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0086", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0087", "service": "Equipment", "initial": "R06", "replay": "", "result": "Cleared"}, {"id": "PA-0088", "service": "Imaging", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0089", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0090", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0091", "service": "Therapy", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0092", "service": "Equipment", "initial": "R03 R05 R09", "replay": "R03 R05 R09", "result": "Open"}, {"id": "PA-0093", "service": "Imaging", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0094", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0095", "service": "Imaging", "initial": "R08 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0096", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0097", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0098", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0099", "service": "Therapy", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0100", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0101", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0102", "service": "Equipment", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0103", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0104", "service": "Therapy", "initial": "R07", "replay": "R07", "result": "Open"}, {"id": "PA-0105", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0106", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0107", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0108", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0109", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0110", "service": "Imaging", "initial": "R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0111", "service": "Therapy", "initial": "R01", "replay": "", "result": "Cleared"}, {"id": "PA-0112", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0113", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0114", "service": "Therapy", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0115", "service": "Imaging", "initial": "R03 R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0116", "service": "Therapy", "initial": "R06", "replay": "R06", "result": "Open"}, {"id": "PA-0117", "service": "Equipment", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0118", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0119", "service": "Therapy", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0120", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0121", "service": "Therapy", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0122", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0123", "service": "Imaging", "initial": "R02", "replay": "", "result": "Cleared"}, {"id": "PA-0124", "service": "Therapy", "initial": "R04", "replay": "R04", "result": "Open"}, {"id": "PA-0125", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0126", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0127", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0128", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0129", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0130", "service": "Imaging", "initial": "R07 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0131", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0132", "service": "Equipment", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0133", "service": "Imaging", "initial": "R08 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0134", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0135", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0136", "service": "Therapy", "initial": "R09", "replay": "R09", "result": "Open"}, {"id": "PA-0137", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0138", "service": "Imaging", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0139", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0140", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0141", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0142", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0143", "service": "Imaging", "initial": "R05 R07", "replay": "", "result": "Cleared"}, {"id": "PA-0144", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0145", "service": "Imaging", "initial": "R06 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0146", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0147", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0148", "service": "Imaging", "initial": "R01", "replay": "R01", "result": "Open"}, {"id": "PA-0149", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0150", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0151", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0152", "service": "Equipment", "initial": "R10", "replay": "R10", "result": "Open"}, {"id": "PA-0153", "service": "Imaging", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0154", "service": "Therapy", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0155", "service": "Imaging", "initial": "R04 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0156", "service": "Therapy", "initial": "R07", "replay": "R07", "result": "Open"}, {"id": "PA-0157", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0158", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0159", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0160", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0161", "service": "Therapy", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0162", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0163", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0164", "service": "Therapy", "initial": "R02", "replay": "R02", "result": "Open"}, {"id": "PA-0165", "service": "Imaging", "initial": "R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0166", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0167", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0168", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0169", "service": "Therapy", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0170", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0171", "service": "Therapy", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0172", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0173", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0174", "service": "Therapy", "initial": "R06", "replay": "", "result": "Cleared"}, {"id": "PA-0175", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0176", "service": "Therapy", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0177", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0178", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0179", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0180", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0181", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0182", "service": "Equipment", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0183", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0184", "service": "Therapy", "initial": "R03 R05 R09", "replay": "R03 R05 R09", "result": "Open"}, {"id": "PA-0185", "service": "Imaging", "initial": "R01 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0186", "service": "Therapy", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0187", "service": "Equipment", "initial": "R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0188", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0189", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0190", "service": "Imaging", "initial": "R08 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0191", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0192", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0193", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0194", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0195", "service": "Imaging", "initial": "R07 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0196", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0197", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0198", "service": "Imaging", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0199", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0200", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0201", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0202", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0203", "service": "Imaging", "initial": "R06 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0204", "service": "Therapy", "initial": "R09", "replay": "R09", "result": "Open"}, {"id": "PA-0205", "service": "Imaging", "initial": "R02 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0206", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0207", "service": "Equipment", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0208", "service": "Imaging", "initial": "R07", "replay": "R07", "result": "Open"}, {"id": "PA-0209", "service": "Therapy", "initial": "R05 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0210", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0211", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0212", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0213", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0214", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0215", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0216", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0217", "service": "Equipment", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0218", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0219", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0220", "service": "Imaging", "initial": "R05 R08", "replay": "R05 R08", "result": "Open"}, {"id": "PA-0221", "service": "Therapy", "initial": "R07 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0222", "service": "Equipment", "initial": "R01", "replay": "", "result": "Cleared"}, {"id": "PA-0223", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0224", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0225", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0226", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0227", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0228", "service": "Imaging", "initial": "R10", "replay": "R10", "result": "Open"}, {"id": "PA-0229", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0230", "service": "Imaging", "initial": "R03 R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0231", "service": "Therapy", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0232", "service": "Equipment", "initial": "R06", "replay": "R06", "result": "Open"}, {"id": "PA-0233", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0234", "service": "Therapy", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0235", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0236", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0237", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0238", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0239", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0240", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0241", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0242", "service": "Equipment", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0243", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0244", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0245", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0246", "service": "Therapy", "initial": "R02", "replay": "", "result": "Cleared"}, {"id": "PA-0247", "service": "Equipment", "initial": "R07 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0248", "service": "Imaging", "initial": "R04", "replay": "R04", "result": "Open"}, {"id": "PA-0249", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0250", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0251", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0252", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0253", "service": "Imaging", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0254", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0255", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0256", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0257", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0258", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0259", "service": "Therapy", "initial": "R01", "replay": "", "result": "Cleared"}, {"id": "PA-0260", "service": "Imaging", "initial": "R07 R08", "replay": "R07 R08", "result": "Open"}, {"id": "PA-0261", "service": "Therapy", "initial": "R06", "replay": "", "result": "Cleared"}, {"id": "PA-0262", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0263", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0264", "service": "Therapy", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0265", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0266", "service": "Therapy", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0267", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0268", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0269", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0270", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0271", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0272", "service": "Equipment", "initial": "R09", "replay": "R09", "result": "Open"}, {"id": "PA-0273", "service": "Imaging", "initial": "R07 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0274", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0275", "service": "Imaging", "initial": "R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0276", "service": "Therapy", "initial": "R03 R05 R09", "replay": "R03 R05 R09", "result": "Open"}, {"id": "PA-0277", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0278", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0279", "service": "Therapy", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0280", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0281", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0282", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0283", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0284", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0285", "service": "Imaging", "initial": "R08 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0286", "service": "Therapy", "initial": "R05 R07", "replay": "", "result": "Cleared"}, {"id": "PA-0287", "service": "Equipment", "initial": "R02", "replay": "", "result": "Cleared"}, {"id": "PA-0288", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0289", "service": "Therapy", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0290", "service": "Imaging", "initial": "R06 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0291", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0292", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0293", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0294", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0295", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0296", "service": "Therapy", "initial": "R01", "replay": "R01", "result": "Open"}, {"id": "PA-0297", "service": "Equipment", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0298", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0299", "service": "Therapy", "initial": "R03 R05 R07 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0300", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0301", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0302", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0303", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0304", "service": "Therapy", "initial": "R10", "replay": "R10", "result": "Open"}, {"id": "PA-0305", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0306", "service": "Therapy", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0307", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0308", "service": "Imaging", "initial": "R05 R08", "replay": "R05 R08", "result": "Open"}, {"id": "PA-0309", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0310", "service": "Imaging", "initial": "R04 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0311", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0312", "service": "Equipment", "initial": "R07", "replay": "R07", "result": "Open"}, {"id": "PA-0313", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0314", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0315", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0316", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0317", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0318", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0319", "service": "Therapy", "initial": "R05 R06", "replay": "", "result": "Cleared"}, {"id": "PA-0320", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0321", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0322", "service": "Equipment", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0323", "service": "Imaging", "initial": "R09 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0324", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0325", "service": "Imaging", "initial": "R07 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0326", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0327", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0328", "service": "Imaging", "initial": "R02", "replay": "R02", "result": "Open"}, {"id": "PA-0329", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0330", "service": "Imaging", "initial": "R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0331", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0332", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0333", "service": "Imaging", "initial": "R01", "replay": "", "result": "Cleared"}, {"id": "PA-0334", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0335", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0336", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0337", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0338", "service": "Imaging", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0339", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0340", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0341", "service": "Therapy", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0342", "service": "Equipment", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0343", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0344", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0345", "service": "Imaging", "initial": "R03 R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0346", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0347", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0348", "service": "Imaging", "initial": "R06", "replay": "R06", "result": "Open"}, {"id": "PA-0349", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0350", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0351", "service": "Therapy", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0352", "service": "Equipment", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0353", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0354", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0355", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0356", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0357", "service": "Equipment", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0358", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0359", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0360", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0361", "service": "Therapy", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0362", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0363", "service": "Imaging", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0364", "service": "Therapy", "initial": "R07", "replay": "R07", "result": "Open"}, {"id": "PA-0365", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0366", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0367", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0368", "service": "Imaging", "initial": "R03 R05 R09", "replay": "R03 R05 R09", "result": "Open"}, {"id": "PA-0369", "service": "Therapy", "initial": "R02", "replay": "", "result": "Cleared"}, {"id": "PA-0370", "service": "Imaging", "initial": "R01 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0371", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0372", "service": "Equipment", "initial": "R04", "replay": "R04", "result": "Open"}, {"id": "PA-0373", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0374", "service": "Therapy", "initial": "R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0375", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0376", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0377", "service": "Equipment", "initial": "R06 R07", "replay": "", "result": "Cleared"}, {"id": "PA-0378", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0379", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0380", "service": "Imaging", "initial": "R08 R10", "replay": "R08 R10", "result": "Open"}, {"id": "PA-0381", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0382", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0383", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0384", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0385", "service": "Imaging", "initial": "R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0386", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0387", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0388", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0389", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0390", "service": "Imaging", "initial": "R07 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0391", "service": "Therapy", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0392", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0393", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0394", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0395", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0396", "service": "Therapy", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0397", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0398", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0399", "service": "Therapy", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0400", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0401", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0402", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0403", "service": "Imaging", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0404", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0405", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0406", "service": "Therapy", "initial": "R06", "replay": "", "result": "Cleared"}, {"id": "PA-0407", "service": "Equipment", "initial": "R01 R05", "replay": "", "result": "Cleared"}, {"id": "PA-0408", "service": "Imaging", "initial": "R09", "replay": "R09", "result": "Open"}, {"id": "PA-0409", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0410", "service": "Imaging", "initial": "R02 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0411", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0412", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0413", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0414", "service": "Therapy", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0415", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0416", "service": "Therapy", "initial": "R07", "replay": "R07", "result": "Open"}, {"id": "PA-0417", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0418", "service": "Imaging", "initial": "R05 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0419", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0420", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0421", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0422", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0423", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0424", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0425", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0426", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0427", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0428", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0429", "service": "Therapy", "initial": "R05 R07", "replay": "", "result": "Cleared"}, {"id": "PA-0430", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0431", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0432", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0433", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0434", "service": "Therapy", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0435", "service": "Imaging", "initial": "R06 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0436", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0437", "service": "Equipment", "initial": "R03 R05 R09 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0438", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0439", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0440", "service": "Imaging", "initial": "R05 R08", "replay": "R05 R08", "result": "Open"}, {"id": "PA-0441", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0442", "service": "Equipment", "initial": "R07 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0443", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0444", "service": "Therapy", "initial": "R01", "replay": "R01", "result": "Open"}, {"id": "PA-0445", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0446", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0447", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0448", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0449", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0450", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0451", "service": "Therapy", "initial": "R02 R05", "replay": "", "result": "Cleared"}, {"id": "PA-0452", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0453", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0454", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0455", "service": "Imaging", "initial": "R07 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0456", "service": "Therapy", "initial": "R10", "replay": "R10", "result": "Open"}, {"id": "PA-0457", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0458", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0459", "service": "Therapy", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0460", "service": "Imaging", "initial": "R03 R05 R08", "replay": "R03 R05 R08", "result": "Open"}, {"id": "PA-0461", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0462", "service": "Equipment", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0463", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0464", "service": "Therapy", "initial": "R06", "replay": "R06", "result": "Open"}, {"id": "PA-0465", "service": "Imaging", "initial": "R04 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0466", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0467", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0468", "service": "Imaging", "initial": "R07", "replay": "R07", "result": "Open"}, {"id": "PA-0469", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0470", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0471", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0472", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0473", "service": "Imaging", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0474", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0475", "service": "Imaging", "initial": "R08 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0476", "service": "Therapy", "initial": "R09", "replay": "R09", "result": "Open"}, {"id": "PA-0477", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0478", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0479", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0480", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0481", "service": "Therapy", "initial": "R01 R07", "replay": "", "result": "Cleared"}, {"id": "PA-0482", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0483", "service": "Imaging", "initial": "R03 R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0484", "service": "Therapy", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0485", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0486", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0487", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0488", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0489", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0490", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0491", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0492", "service": "Equipment", "initial": "R02", "replay": "R02", "result": "Open"}, {"id": "PA-0493", "service": "Imaging", "initial": "R06 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0494", "service": "Therapy", "initial": "R07 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0495", "service": "Imaging", "initial": "R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0496", "service": "Therapy", "initial": "R04", "replay": "R04", "result": "Open"}, {"id": "PA-0497", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0498", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0499", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0500", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0501", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0502", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0503", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0504", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0505", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0506", "service": "Therapy", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0507", "service": "Equipment", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0508", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0509", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0510", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0511", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0512", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0513", "service": "Imaging", "initial": "R10", "replay": "", "result": "Cleared"}, {"id": "PA-0514", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0515", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0516", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0517", "service": "Equipment", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0518", "service": "Imaging", "initial": "R01 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0519", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0520", "service": "Imaging", "initial": "R07 R08", "replay": "R07 R08", "result": "Open"}, {"id": "PA-0521", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0522", "service": "Equipment", "initial": "R06", "replay": "", "result": "Cleared"}, {"id": "PA-0523", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0524", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0525", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0526", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0527", "service": "Equipment", "initial": "R04 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0528", "service": "Imaging", "initial": "R05", "replay": "R05", "result": "Open"}, {"id": "PA-0529", "service": "Therapy", "initial": "R03 R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0530", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0531", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0532", "service": "Equipment", "initial": "R10", "replay": "R10", "result": "Open"}, {"id": "PA-0533", "service": "Imaging", "initial": "R02 R07", "replay": "", "result": "Cleared"}, {"id": "PA-0534", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0535", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0536", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0537", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0538", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0539", "service": "Therapy", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0540", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0541", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0542", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0543", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0544", "service": "Therapy", "initial": "R09", "replay": "R09", "result": "Open"}, {"id": "PA-0545", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0546", "service": "Therapy", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0547", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0548", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0549", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0550", "service": "Imaging", "initial": "R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0551", "service": "Therapy", "initial": "R06 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0552", "service": "Equipment", "initial": "R03 R05 R09", "replay": "R03 R05 R09", "result": "Open"}, {"id": "PA-0553", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0554", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0555", "service": "Imaging", "initial": "R01 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0556", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0557", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0558", "service": "Imaging", "initial": "R04", "replay": "", "result": "Cleared"}, {"id": "PA-0559", "service": "Therapy", "initial": "R07", "replay": "", "result": "Cleared"}, {"id": "PA-0560", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0561", "service": "Therapy", "initial": "R05 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0562", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0563", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0564", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0565", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0566", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0567", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0568", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0569", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0570", "service": "Imaging", "initial": "R08 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0571", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0572", "service": "Equipment", "initial": "R05 R07", "replay": "R05 R07", "result": "Open"}, {"id": "PA-0573", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0574", "service": "Therapy", "initial": "R02", "replay": "", "result": "Cleared"}, {"id": "PA-0575", "service": "Imaging", "initial": "R03 R05 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0576", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0577", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0578", "service": "Imaging", "initial": "R09", "replay": "", "result": "Cleared"}, {"id": "PA-0579", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0580", "service": "Imaging", "initial": "R06 R08", "replay": "R06 R08", "result": "Open"}, {"id": "PA-0581", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0582", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0583", "service": "Imaging", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0584", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0585", "service": "Imaging", "initial": "R07 R08", "replay": "", "result": "Cleared"}, {"id": "PA-0586", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0587", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0588", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}, {"id": "PA-0589", "service": "Therapy", "initial": "R04 R10", "replay": "", "result": "Cleared"}, {"id": "PA-0590", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0591", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0592", "service": "Equipment", "initial": "R01", "replay": "R01", "result": "Open"}, {"id": "PA-0593", "service": "Imaging", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0594", "service": "Therapy", "initial": "R05", "replay": "", "result": "Cleared"}, {"id": "PA-0595", "service": "Imaging", "initial": "R08", "replay": "", "result": "Cleared"}, {"id": "PA-0596", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0597", "service": "Equipment", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0598", "service": "Imaging", "initial": "R03 R05 R07 R09", "replay": "", "result": "Cleared"}, {"id": "PA-0599", "service": "Therapy", "initial": "", "replay": "", "result": "Stable"}, {"id": "PA-0600", "service": "Imaging", "initial": "R08", "replay": "R08", "result": "Open"}], {"R01": ["Ambiguous resource ID", "Interface team", "Remove repeated entries and re-export."], "R02": ["Invalid request", "Intake", "Check active status and preauthorization use."], "R03": ["Patient unresolved", "Registration", "Reconcile the patient reference."], "R04": ["Coverage unresolved", "Enrollment", "Restore the focal coverage link."], "R05": ["Beneficiary mismatch", "Enrollment", "Verify the subscriber mapping at source."], "R06": ["Coverage inactive", "Enrollment", "Confirm coverage status with the source."], "R07": ["Service outside period", "Enrollment", "Verify coverage dates and service date."], "R08": ["Evidence missing", "Provider office", "Attach the requested document reference."], "R09": ["Evidence mismatch", "Privacy review", "Isolate the document and verify its subject."], "R10": ["Provider unresolved", "Directory", "Check the submitting organization ID."]}],
+      $ = (s) => document.getElementById(s);
+    let selected = "",
+      page = 0;
+    function draw() {
+      const d = data.filter(
+        (r) =>
+          $("service").selectedIndex === 0 || r.service === $("service").value,
+      );
+      const n = d.length,
+        held = d.filter((r) => r.initial).length,
+        open = d.filter((r) => r.replay).length;
+      $("metrics").innerHTML = [
+        ["Requests", n, "Two deliveries"],
+        ["Initial holds", held, "Unique requests"],
+        ["Cleared", held - open, "On replay"],
+        ["Still open", open, "Requires follow-up"],
+      ]
+        .map(
+          ([a, b, c]) =>
+            "<article>" +
+            a +
+            "<strong>" +
+            b +
+            "</strong><small>" +
+            c +
+            "</small></article>",
+        )
+        .join("");
+      $("chart").innerHTML = [
+        ["Initial", held],
+        ["Replay", open],
+      ]
+        .map(
+          ([a, v]) =>
+            '<div class="row">' +
+            a +
+            "<b>" +
+            (n - v) +
+            " / " +
+            n +
+            " · " +
+            (100 - (100 * v) / n).toFixed(1) +
+            '%</b></div><div class="track"><i style="width:' +
+            (100 - (100 * v) / n) +
+            '%"></i><i class="amber" style="flex:1"></i></div>',
+        )
+        .join("");
+      const counts = Object.keys(rules)
+        .map((k) => [k, d.filter((r) => r.replay.includes(k)).length])
+        .sort((a, b) => b[1] - a[1]);
+      const [top, hits] = counts[0];
+      $("story").textContent =
+        "Readiness rose by " +
+        ((100 * (held - open)) / n).toFixed(1) +
+        " percentage points. " +
+        rules[top][0] +
+        " affected " +
+        hits +
+        " of " +
+        open +
+        " open requests. Start with " +
+        rules[top][1].toLowerCase() +
+        ".";
+      $("issues").innerHTML = counts
+        .map(
+          ([k, v]) =>
+            '<button class="issue" data-rule="' +
+            k +
+            '" aria-pressed="' +
+            (k === selected) +
+            '">' +
+            rules[k][0] +
+            '<i style="width:' +
+            (100 * v) / hits +
+            '%"></i><b>' +
+            v +
+            "</b></button>",
+        )
+        .join("");
+      const list = d.filter(
+        (r) =>
+          (!selected || r.replay.includes(selected)) &&
+          ($("status").selectedIndex === 3 || r.result === $("status").value) &&
+          r.id.includes($("search").value.trim().toUpperCase()),
+      );
+      $("summary").textContent =
+        list.length +
+        (list.length === 1 ? " request" : " requests") +
+        (selected ? " · " + rules[selected][0] : "") +
+        " · Select a request ID for follow-up.";
+      $("rows").innerHTML = list
+        .slice(page * 8, page * 8 + 8)
+        .map(
+          (r) =>
+            '<tr><td><button data-id="' +
+            r.id +
+            '">' +
+            r.id +
+            "</button></td><td>" +
+            r.service +
+            "</td><td>" +
+            (r.initial || "Pass") +
+            "</td><td>" +
+            (r.replay || "Pass") +
+            "</td><td>" +
+            r.result +
+            "</td></tr>",
+        )
+        .join("");
+      $("prev").disabled = !page;
+      $("next").disabled = (page + 1) * 8 >= list.length;
+      $("page").textContent = list.length
+        ? "Page " + (page + 1) + " of " + Math.ceil(list.length / 8)
+        : "No matches";
+    }
+    function refresh() {
+      page = 0;
+      draw();
+    }
+    $("prev").onclick = () => {
+      page--;
+      draw();
+    };
+    $("next").onclick = () => {
+      page++;
+      draw();
+    };
+    $("issues").onclick = (e) => {
+      const k = e.target.closest("button")?.dataset.rule;
+      if (k) {
+        selected = selected === k ? "" : k;
+        $("status").selectedIndex = 0;
+        $("search").value = "";
+        refresh();
+      }
+    };
+    $("service").onchange = $("status").onchange = () => {
+      selected = "";
+      refresh();
+    };
+    $("search").oninput = refresh;
+    $("reset").onclick = () => {
+      selected = "";
+      $("search").value = "";
+      $("service").selectedIndex = $("status").selectedIndex = 0;
+      refresh();
+    };
+    $("rows").onclick = (e) => {
+      const r = data.find((r) => r.id === e.target.dataset.id);
+      if (!r) return;
+      $("audit").innerHTML =
+        "<h2>" +
+        r.id +
+        "</h2><p>" +
+        r.service +
+        " · " +
+        r.result +
+        "</p>" +
+        (r.initial
+          ? r.initial
+              .split(" ")
+              .map(
+                (k) =>
+                  "<b>" +
+                  k +
+                  " · " +
+                  rules[k][0] +
+                  "</b><p>" +
+                  (r.replay.includes(k)
+                    ? rules[k][1] + " — " + rules[k][2]
+                    : "Cleared on second delivery.") +
+                  "</p>",
+              )
+              .join("")
+          : "Passed both deliveries.");
+      $("detail").showModal();
+    };
+    for (const [id, records, name] of [
+      ["cases", data, "comparison"],
+      [
+        "rules",
+        Object.entries(rules).map(([code, [issue, owner, action]]) => ({
+          code,
+          issue,
+          owner,
+          action,
+        })),
+        "rules",
+      ],
+    ]) {
+      const csv = [Object.keys(records[0]), ...records.map(Object.values)]
+        .map((row) =>
+          row.map((s) => '"' + s.replaceAll('"', '""') + '"').join(","),
+        )
+        .join("\r\n");
+      $(id).href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      $(id).download = name + ".csv";
+    }
+    draw();
+  </script>
+</html>
